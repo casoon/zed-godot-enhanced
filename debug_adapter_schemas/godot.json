@@ -4,11 +4,17 @@
     "request": {
       "type": "string",
       "enum": ["launch", "attach"],
-      "default": "launch"
+      "default": "launch",
+      "description": "Launch a new Godot debug session or attach to a running Godot editor"
     },
     "project": {
       "type": "string",
-      "description": "Path to the Godot project"
+      "description": "Path to the Godot project directory (absolute or relative to the workspace root; defaults to the workspace root)"
+    },
+    "scene": {
+      "type": "string",
+      "default": "main",
+      "description": "Scene to launch: 'main', 'current', or a path to a custom .tscn scene"
     },
     "platform": {
       "type": "string",
@@ -18,15 +24,74 @@
     },
     "device": {
       "type": "integer",
-      "description": "Android device ID"
+      "description": "Android device ID when platform is 'android'"
     },
     "host": {
       "type": "string",
-      "default": "127.0.0.1"
+      "default": "127.0.0.1",
+      "description": "IPv4 address of the Godot Debug Adapter server"
     },
     "port": {
       "type": "integer",
-      "default": 6006
+      "minimum": 1,
+      "maximum": 65535,
+      "default": 6006,
+      "description": "TCP port of the Godot Debug Adapter server"
+    },
+    "timeout": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Optional TCP connection timeout in milliseconds"
+    },
+    "playArgs": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Additional command-line arguments passed to the launched Godot instance"
+    },
+    "debug_collisions": {
+      "type": "boolean",
+      "default": false,
+      "description": "Display collision shapes when running the project"
+    },
+    "debug_paths": {
+      "type": "boolean",
+      "default": false,
+      "description": "Display path lines when running the project"
+    },
+    "debug_navigation": {
+      "type": "boolean",
+      "default": false,
+      "description": "Display navigation meshes and polygons when running the project"
+    },
+    "debug_avoidance": {
+      "type": "boolean",
+      "default": false,
+      "description": "Display avoidance debug visuals when running the project"
+    },
+    "profiling": {
+      "type": "boolean",
+      "default": false,
+      "description": "Start the Godot profiler on launch"
+    },
+    "disable_vsync": {
+      "type": "boolean",
+      "default": false,
+      "description": "Disable vertical sync for the launched game window"
+    },
+    "fixed_fps": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Force a fixed frames-per-second value"
+    },
+    "time_scale": {
+      "type": "number",
+      "description": "Engine time scale multiplier (e.g. 0.5 for slow motion)"
+    },
+    "additional_options": {
+      "type": "string",
+      "description": "Extra CLI flags appended to the Godot launch command"
     }
   },
   "required": ["request"]

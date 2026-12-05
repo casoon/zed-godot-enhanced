@@ -49,8 +49,19 @@ echo "🔧 Setting up Extension..."
 echo ""
 
 # 1. Link extension
-EXTENSION_PATH="/Users/jseidel/GitHub/zed-godot-enhanced"
-ZED_EXTENSIONS="$HOME/.config/zed/extensions"
+EXTENSION_PATH="$(cd "$(dirname "$0")/.." && pwd)"
+case "$(uname -s)" in
+    Darwin)
+        ZED_EXTENSIONS="$HOME/Library/Application Support/Zed/extensions/installed"
+        ;;
+    Linux)
+        ZED_EXTENSIONS="$HOME/.config/zed/extensions/installed"
+        ;;
+    *)
+        echo "Unsupported platform: $(uname -s)" >&2
+        exit 1
+        ;;
+esac
 
 mkdir -p "$ZED_EXTENSIONS"
 
@@ -108,17 +119,17 @@ echo ""
 echo "🎮 Godot Configuration..."
 echo ""
 
-GODOT_PROJECT="/Users/jseidel/GitHub/sporeguard-v2/project.godot"
+GODOT_PROJECT="${1:-}"
 
-if [ -f "$GODOT_PROJECT" ]; then
-    echo -e "${GREEN}✓${NC} Found Godot project: sporeguard-v2"
+if [ -n "$GODOT_PROJECT" ] && [ -f "$GODOT_PROJECT" ]; then
+    echo -e "${GREEN}✓${NC} Found Godot project: $GODOT_PROJECT"
     echo ""
     echo -e "${YELLOW}Manual Step Required:${NC}"
-    echo "  1. Open Godot: godot $GODOT_PROJECT"
+    echo "  1. Open Godot: godot \"$GODOT_PROJECT\""
     echo "  2. Go to: Editor → Editor Settings"
     echo "  3. Navigate to: Text Editor → External"
     echo "  4. Enable: 'Use External Editor'"
-    echo "  5. Set 'Exec Path': $(which zed)"
+    echo "  5. Set 'Exec Path': $(command -v zed)"
     echo "  6. Set 'Exec Flags': {project} {file}:{line}:{col}"
     echo ""
     echo "  Navigate to: Network → Language Server"
@@ -126,8 +137,8 @@ if [ -f "$GODOT_PROJECT" ]; then
     echo "  8. Host: 127.0.0.1"
     echo "  9. Port: 6005"
 else
-    echo -e "${YELLOW}⚠${NC} Godot project not found"
-    echo "  When you have a project, configure external editor in Godot"
+    echo -e "${YELLOW}⚠${NC} No Godot project path passed (optional: pass /path/to/project.godot as argument)"
+    echo "  Configure External Editor & Language Server (127.0.0.1:6005) in Godot Editor Settings."
 fi
 
 echo ""
@@ -147,12 +158,12 @@ echo "1. Restart Zed:"
 echo "   killall zed && zed"
 echo ""
 echo "2. Open a .gd file:"
-echo "   zed ~/GitHub/sporeguard-v2/scripts/player/player_controller.gd"
+echo "   zed \"$EXTENSION_PATH/tests/fixtures/test_gdscript.gd\""
 echo ""
 echo "3. Check syntax highlighting works"
 echo ""
 echo "4. (Optional) Start Godot for LSP:"
-echo "   godot ~/GitHub/sporeguard-v2/project.godot &"
+echo "   godot /path/to/project.godot &"
 echo ""
 echo "5. Test autocomplete (type: Input.)"
 echo ""

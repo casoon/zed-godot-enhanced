@@ -10,22 +10,40 @@ YELLOW='\033[1;33m'
 RED='\033[0;31m'
 NC='\033[0m'
 
+# Platform-specific Zed paths
+case "$(uname -s)" in
+    Darwin)
+        ZED_EXTENSIONS_DIR="$HOME/Library/Application Support/Zed/extensions/installed"
+        ZED_LOG="$HOME/Library/Logs/Zed/Zed.log"
+        ;;
+    Linux)
+        ZED_EXTENSIONS_DIR="$HOME/.config/zed/extensions/installed"
+        ZED_LOG="${XDG_DATA_HOME:-$HOME/.local/share}/zed/logs/Zed.log"
+        ;;
+    *)
+        echo "Unsupported platform: $(uname -s)" >&2
+        exit 1
+        ;;
+esac
+
+EXT_DIR="$ZED_EXTENSIONS_DIR/godot-enhanced"
+
 # 1. Check symlink
 echo "1️⃣  Extension Symlink:"
-if [ -L "$HOME/.config/zed/extensions/godot-enhanced" ]; then
+if [ -L "$EXT_DIR" ]; then
     echo -e "   ${GREEN}✓${NC} Symlink existiert"
-    echo "   → $(readlink $HOME/.config/zed/extensions/godot-enhanced)"
+    echo "   → $(readlink "$EXT_DIR")"
 else
-    echo -e "   ${RED}✗${NC} Symlink fehlt!"
+    echo -e "   ${RED}✗${NC} Symlink fehlt! ($EXT_DIR)"
 fi
 echo ""
 
 # 2. Check extension.toml
 echo "2️⃣  Extension Configuration:"
-if [ -f "$HOME/.config/zed/extensions/godot-enhanced/extension.toml" ]; then
+if [ -f "$EXT_DIR/extension.toml" ]; then
     echo -e "   ${GREEN}✓${NC} extension.toml gefunden"
-    echo "   ID: $(grep '^id' $HOME/.config/zed/extensions/godot-enhanced/extension.toml | cut -d'"' -f2)"
-    echo "   Name: $(grep '^name' $HOME/.config/zed/extensions/godot-enhanced/extension.toml | cut -d'"' -f2)"
+    echo "   ID: $(grep '^id' "$EXT_DIR/extension.toml" | cut -d'"' -f2)"
+    echo "   Name: $(grep '^name' "$EXT_DIR/extension.toml" | cut -d'"' -f2)"
 else
     echo -e "   ${RED}✗${NC} extension.toml fehlt!"
 fi
@@ -35,7 +53,7 @@ echo ""
 echo "3️⃣  Language Configurations:"
 langs=("gdscript" "gdshader" "godot_resource")
 for lang in "${langs[@]}"; do
-    config="$HOME/.config/zed/extensions/godot-enhanced/languages/$lang/config.toml"
+    config="$EXT_DIR/languages/$lang/config.toml"
     if [ -f "$config" ]; then
         lang_name=$(grep '^name' "$config" | cut -d'"' -f2)
         echo -e "   ${GREEN}✓${NC} $lang → $lang_name"
@@ -48,7 +66,7 @@ echo ""
 # 4. Check highlights
 echo "4️⃣  Syntax Highlighting Files:"
 for lang in "${langs[@]}"; do
-    highlights="$HOME/.config/zed/extensions/godot-enhanced/languages/$lang/highlights.scm"
+    highlights="$EXT_DIR/languages/$lang/highlights.scm"
     if [ -f "$highlights" ]; then
         lines=$(wc -l < "$highlights")
         echo -e "   ${GREEN}✓${NC} $lang/highlights.scm ($lines lines)"
@@ -58,23 +76,19 @@ for lang in "${langs[@]}"; do
 done
 echo ""
 
-# 5. Check grammars in extension.toml
-echo "5️⃣  Grammar Repositories:"
-extension_toml="$HOME/.config/zed/extensions/godot-enhanced/extension.toml"
-if grep -q "grammars.gdscript" "$extension_toml"; then
-    echo -e "   ${GREEN}✓${NC} gdscript grammar definiert"
+# 5. Check grammars, LSP, and DAP in extension.toml
+echo "5️⃣  Extension Manifest Sections:"
+extension_toml="$EXT_DIR/extension.toml"
+if [ -f "$extension_toml" ]; then
+    for section in "language_servers.gdscript" "debug_adapters.godot" "grammars.gdscript" "grammars.gdshader" "grammars.godot_resource"; do
+        if grep -q "$section" "$extension_toml"; then
+            echo -e "   ${GREEN}✓${NC} [$section] definiert"
+        else
+            echo -e "   ${RED}✗${NC} [$section] fehlt!"
+        fi
+    done
 else
-    echo -e "   ${RED}✗${NC} gdscript grammar fehlt!"
-fi
-if grep -q "grammars.gdshader" "$extension_toml"; then
-    echo -e "   ${GREEN}✓${NC} gdshader grammar definiert"
-else
-    echo -e "   ${RED}✗${NC} gdshader grammar fehlt!"
-fi
-if grep -q "grammars.godot_resource" "$extension_toml"; then
-    echo -e "   ${GREEN}✓${NC} godot_resource grammar definiert"
-else
-    echo -e "   ${RED}✗${NC} godot_resource grammar fehlt!"
+    echo -e "   ${RED}✗${NC} extension.toml nicht gefunden"
 fi
 echo ""
 
@@ -89,7 +103,6 @@ echo ""
 
 # 7. Check Zed logs
 echo "7️⃣  Recent Zed Logs:"
-ZED_LOG="$HOME/Library/Logs/Zed/Zed.log"
 if [ -f "$ZED_LOG" ]; then
     echo -e "   ${GREEN}✓${NC} Log-Datei gefunden"
     echo ""
@@ -103,7 +116,7 @@ echo ""
 
 # 8. Test file
 echo "8️⃣  Test GDScript File:"
-test_file="$HOME/.config/zed/extensions/godot-enhanced/tests/fixtures/test_gdscript.gd"
+test_file="$EXT_DIR/tests/fixtures/test_gdscript.gd"
 if [ -f "$test_file" ]; then
     echo -e "   ${GREEN}✓${NC} Test-Datei existiert"
     echo "   Pfad: $test_file"

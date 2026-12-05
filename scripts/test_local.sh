@@ -15,15 +15,32 @@ fi
 echo "✅ Zed is installed"
 echo ""
 
+EXTENSION_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+
+case "$(uname -s)" in
+    Darwin)
+        ZED_EXTENSIONS_DIR="$HOME/Library/Application Support/Zed/extensions/installed"
+        ;;
+    Linux)
+        ZED_EXTENSIONS_DIR="$HOME/.config/zed/extensions/installed"
+        ;;
+    *)
+        echo "Unsupported platform: $(uname -s)" >&2
+        exit 1
+        ;;
+esac
+
+TARGET="$ZED_EXTENSIONS_DIR/godot-enhanced"
+
 # Check if extension is linked
-if [ -L ~/.config/zed/extensions/godot-enhanced ]; then
+if [ -L "$TARGET" ]; then
     echo "✅ Extension is linked"
-    echo "   Location: $(readlink ~/.config/zed/extensions/godot-enhanced)"
+    echo "   Location: $(readlink "$TARGET")"
 else
     echo "❌ Extension is not linked!"
     echo "Linking now..."
-    mkdir -p ~/.config/zed/extensions
-    ln -sf /Users/jseidel/GitHub/zed-godot-enhanced ~/.config/zed/extensions/godot-enhanced
+    mkdir -p "$ZED_EXTENSIONS_DIR"
+    ln -sf "$EXTENSION_DIR" "$TARGET"
     echo "✅ Extension linked"
 fi
 
@@ -40,7 +57,7 @@ echo "6. ⏳ Test LSP (if Godot running)"
 echo ""
 
 # Open test file in Zed
-TEST_FILE="/Users/jseidel/GitHub/zed-godot-enhanced/tests/fixtures/test_gdscript.gd"
+TEST_FILE="$EXTENSION_DIR/tests/fixtures/test_gdscript.gd"
 
 if [ -f "$TEST_FILE" ]; then
     echo "🚀 Opening test file in Zed..."
@@ -74,7 +91,7 @@ if [ -f "$TEST_FILE" ]; then
     echo "   - Should show as 'Installed'"
     echo ""
     echo "5. Test LSP (Optional):"
-    echo "   - Start Godot: godot ~/GitHub/sporeguard-v2/project.godot &"
+    echo "   - Start Godot with your project: godot /path/to/project.godot &"
     echo "   - Wait 5 seconds"
     echo "   - In Zed: Cmd+Shift+P → 'editor: restart language server'"
     echo "   - Type 'Input.' - should show autocomplete"

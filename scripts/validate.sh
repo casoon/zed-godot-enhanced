@@ -25,6 +25,7 @@ for f in \
     languages/gdshader/config.toml languages/gdshader/highlights.scm \
     languages/gdshader/outline.scm \
     languages/godot_resource/config.toml \
+    languages/godot_resource/outline.scm \
     debug_adapter_schemas/godot.json \
     tests/fixtures/test_gdscript.gd
 do
@@ -32,7 +33,21 @@ do
 done
 
 echo ""
-echo "=== Phase 2: JSON validity ==="
+echo "=== Phase 2: Manifest & JSON validity ==="
+
+for section in \
+    "\[language_servers\.gdscript\]" \
+    "\[debug_adapters\.godot\]" \
+    "\[grammars\.gdscript\]" \
+    "\[grammars\.gdshader\]" \
+    "\[grammars\.godot_resource\]"
+do
+    if grep -q "$section" extension.toml; then
+        pass "extension.toml contains $section"
+    else
+        fail "extension.toml missing $section"
+    fi
+done
 
 if command -v jq &>/dev/null; then
     if jq empty debug_adapter_schemas/godot.json 2>/dev/null; then

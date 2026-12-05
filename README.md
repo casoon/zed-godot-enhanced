@@ -1,11 +1,24 @@
 # Zed Godot Enhanced Extension
 
-Experimental Godot support for Zed Editor, based on GDQuest's GDScript extension.
+Enhanced Godot Engine support for Zed Editor, building on [GDQuest's zed-gdscript](https://github.com/GDQuest/zed-gdscript) with richer editor integration, native Zed Debug UI support, syntax-highlighted completion/symbol labels, Godot scene outlines, and automated CI/test validation.
 
-This repository is currently in an alpha/prototype state. The core extension files are present, CI and tests are wired up, but end-to-end validation in a live Zed + Godot environment is still pending.
-
-[![Version](https://img.shields.io/badge/version-1.0.0-blue.svg)](https://github.com/casoon/zed-godot-enhanced)
+[![Version](https://img.shields.io/badge/version-1.1.0-blue.svg)](https://github.com/casoon/zed-godot-enhanced)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+
+---
+
+## What's Enhanced Over Upstream (`GDQuest/zed-gdscript`)
+
+| Feature | `zed-godot-enhanced` | `GDQuest/zed-gdscript` |
+|---------|----------------------|------------------------|
+| Syntax-highlighted autocomplete & symbol labels (`label_for_completion` / `label_for_symbol`) | Yes | No |
+| Native Zed Debug UI support (`dap_config_to_scenario`) | Yes | No |
+| Auto-resolve missing or relative subfolder `project` paths in DAP | Yes | No |
+| `.tscn` / `.tres` / `.godot` Outline (`languages/godot_resource/outline.scm`) | Yes | No |
+| `class_name` in GDScript Outline | Yes | No |
+| `lsp.gdscript.settings` (`host`/`port`), workspace config forwarding & `socat` fallback | Yes | No |
+| Strict IPv4 & port validation + full Godot DAP launch flags schema | Yes | Partial |
+| Automated Rust unit tests (`cargo test`) & GitHub Actions CI | 20 tests + CI | No |
 
 ---
 
@@ -13,19 +26,15 @@ This repository is currently in an alpha/prototype state. The core extension fil
 
 | Area | Current state |
 |------|---------------|
-| Extension manifest | Present |
-| Rust extension code | Present, builds locally |
-| GDScript LSP command | Implemented via `nc`/`ncat`, needs runtime validation in Zed |
-| Godot debug adapter | Basic TCP adapter implementation present, needs runtime validation |
-| Tree-sitter language files | Present for GDScript, GDShader, and Godot Resource files |
-| Tests | 4 unit tests for DAP request parsing (`cargo test`) |
-| CI | GitHub Actions workflow present (fmt, clippy, test, WASM build, validate.sh) |
-| Release packaging | WASM build target documented; Zed loading not yet validated |
-| Documentation | CONTRIBUTING.md, QUICKSTART.md, install guides present |
-
-Open release-readiness work:
-
-- [#8 Add end-to-end validation in Zed with Godot LSP and debugger](https://github.com/casoon/zed-godot-enhanced/issues/8)
+| Extension manifest | Complete (`[language_servers.gdscript]`, `[debug_adapters.godot]`, 3 grammars) |
+| Rust extension code | Complete, builds cleanly for native & `wasm32-wasip1` |
+| GDScript LSP | Supports `binary.path`/`arguments`/`env`, `settings.host`/`port`, `nc`/`ncat`/`socat` fallback, workspace config & init options |
+| Completion & Symbol labels | Implemented (`label_for_completion` & `label_for_symbol`) with Tree-sitter highlighting |
+| Godot debug adapter | Full `get_dap_binary`, `dap_request_kind`, `dap_config_to_scenario`, subfolder `project` resolution, full DAP JSON schema |
+| Tree-sitter language files | GDScript (`.gd`), GDShader (`.gdshader`, `.gdshaderinc`), Godot Resource (`.tres`, `.tscn`, `.godot`, `.import`, `.gdextension`) + outlines |
+| Tests | 20 unit tests (`cargo test`) + 25/25 `scripts/validate.sh` checks passing |
+| CI | GitHub Actions workflow (`fmt`, `clippy -D warnings`, `test`, WASM build, `validate.sh`) |
+| Live E2E validation | Manual smoke test in live Zed + Godot still tracked in [#8](https://github.com/casoon/zed-godot-enhanced/issues/8) |
 
 ---
 

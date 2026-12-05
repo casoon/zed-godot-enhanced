@@ -2,10 +2,16 @@ use std::net::Ipv4Addr;
 
 use zed_extension_api::{
     self as zed,
+    lsp::{Completion, CompletionKind, Symbol, SymbolKind},
     serde_json::{self, Value},
-    DebugAdapterBinary, Result, StartDebuggingRequestArguments,
-    StartDebuggingRequestArgumentsRequest, TcpArguments,
+    CodeLabel, CodeLabelSpan, DebugAdapterBinary, DebugConfig, DebugRequest, DebugScenario,
+    DebugTaskDefinition, LanguageServerId, Result, StartDebuggingRequestArguments,
+    StartDebuggingRequestArgumentsRequest, TcpArguments, TcpArgumentsTemplate, Worktree,
 };
+
+const DEFAULT_HOST: &str = "127.0.0.1";
+const DEFAULT_LSP_PORT: u16 = 6005;
+const DEFAULT_DAP_PORT: u16 = 6006;
 
 struct GDScriptExtension;
 
@@ -16,72 +22,117 @@ impl zed::Extension for GDScriptExtension {
 
     fn language_server_command(
         &mut self,
-        _language_server_id: &zed::LanguageServerId,
-        worktree: &zed::Worktree,
+        _language_server_id: &LanguageServerId,
+        worktree: &Worktree,
     ) -> Result<zed::Command> {
-        let (os, _) = zed::current_platform();
-        let nc_command = if os == zed::Os::Windows {
-            worktree.which("ncat").or_else(|| worktree.which("nc"))
+        let lsp_settings = zed::settings::LspSettings::for_worktree("gdscript", worktree).ok();
+
+        let (explicit_path, explicit_args, env) = lsp_settings
+            .as_ref()
+            .and_then(|s| s.binary.as_ref())
+            .map(|b| (b.path.clone(), b.arguments.clone(), b.env.clone()))
+            .unwrap_or((None, None, None));
+
+        let settings_ref = lsp_settings.as_ref().and_then(|s| s.settings.as_ref());
+        let (host, port) = resolve_lsp_endpoint(settings_ref)?;
+
+        let (command, args) = if let Some(path) = explicit_path {
+            let args = explicit_args.unwrap_or_else(|| vec![host, port.to_string()]);
+            (path, args)
         } else {
-            worktree.which("nc").or_else(|| worktree.which("ncat"))
+            let (os, _) = zed::current_platform();
+            let nc_path = if os == zed::Os::Windows {
+                worktree.which("ncat").or_else(|| worktree.which("nc"))
+            } else {
+                worktree.which("nc").or_else(|| worktree.which("ncat"))
+            };
+
+            if let Some(path) = nc_path {
+                let args = explicit_args.unwrap_or_else(|| vec![host, port.to_string()]);
+                (path, args)
+            } else if let Some(socat_path) = worktree.which("socat") {
+                let args = explicit_args
+                    .unwrap_or_else(|| vec!["STDIO".into(), format!("TCP:{host}:{port}")]);
+                (socat_path, args)
+            } else {
+                return Err(missing_tcp_bridge_error(os));
+            }
         };
 
-        let path = nc_command
-            .ok_or_else(|| "nc or ncat must be installed and available on your PATH".to_string())?;
-
-        let lsp_settings = zed::settings::LspSettings::for_worktree("gdscript", worktree);
-        let mut args = None;
-
-        if let Ok(lsp_settings) = lsp_settings {
-            if let Some(binary) = lsp_settings.binary {
-                args = binary.arguments;
-            }
-        }
-
         Ok(zed::Command {
-            command: path,
-            args: args.unwrap_or(vec!["127.0.0.1".to_string(), "6005".to_string()]),
-            env: Default::default(),
+            command,
+            args,
+            env: env.unwrap_or_default().into_iter().collect(),
         })
+    }
+
+    fn language_server_initialization_options(
+        &mut self,
+        _language_server_id: &LanguageServerId,
+        worktree: &Worktree,
+    ) -> Result<Option<Value>> {
+        let options = zed::settings::LspSettings::for_worktree("gdscript", worktree)
+            .ok()
+            .and_then(|settings| settings.initialization_options);
+        Ok(options)
+    }
+
+    fn language_server_workspace_configuration(
+        &mut self,
+        _language_server_id: &LanguageServerId,
+        worktree: &Worktree,
+    ) -> Result<Option<Value>> {
+        let settings = zed::settings::LspSettings::for_worktree("gdscript", worktree)
+            .ok()
+            .and_then(|settings| settings.settings);
+        Ok(settings)
+    }
+
+    fn label_for_completion(
+        &self,
+        _language_server_id: &LanguageServerId,
+        completion: Completion,
+    ) -> Option<CodeLabel> {
+        build_completion_label(&completion)
+    }
+
+    fn label_for_symbol(
+        &self,
+        _language_server_id: &LanguageServerId,
+        symbol: Symbol,
+    ) -> Option<CodeLabel> {
+        build_symbol_label(&symbol)
     }
 
     fn get_dap_binary(
         &mut self,
         adapter_name: String,
-        config: zed::DebugTaskDefinition,
+        config: DebugTaskDefinition,
         _user_provided_debug_adapter_path: Option<String>,
-        _worktree: &zed::Worktree,
+        worktree: &Worktree,
     ) -> Result<DebugAdapterBinary, String> {
-        let configuration = serde_json::from_str::<serde_json::Value>(&config.config)
-            .map_err(|e| format!("Error parsing the config: {e}"))?;
+        let mut configuration = serde_json::from_str::<Value>(&config.config)
+            .map_err(|e| format!("Error parsing Godot debug configuration: {e}"))?;
 
         let request = self.dap_request_kind(adapter_name, configuration.clone())?;
 
-        let host = configuration
-            .get("host")
-            .and_then(|host| host.as_str().and_then(|host| host.parse().ok()))
-            .unwrap_or(Ipv4Addr::new(127, 0, 0, 1))
-            .to_bits();
+        if matches!(request, StartDebuggingRequestArgumentsRequest::Launch) {
+            resolve_project_path(&mut configuration, &worktree.root_path());
+        }
 
-        let port = configuration
-            .get("port")
-            .and_then(|port| port.as_u64())
-            .unwrap_or(6006) as u16;
+        let connection = parse_dap_connection(&configuration, config.tcp_connection)?;
+
+        let serialized_config = serde_json::to_string(&configuration)
+            .map_err(|e| format!("Error serializing Godot debug configuration: {e}"))?;
 
         Ok(DebugAdapterBinary {
             command: None,
             arguments: vec![],
             envs: Default::default(),
             cwd: None,
-
-            connection: Some(TcpArguments {
-                host,
-                port,
-                timeout: None,
-            }),
-
+            connection: Some(connection),
             request_args: StartDebuggingRequestArguments {
-                configuration: config.config,
+                configuration: serialized_config,
                 request,
             },
         })
@@ -95,25 +146,305 @@ impl zed::Extension for GDScriptExtension {
         value
             .get("request")
             .and_then(|v| v.as_str())
-            .ok_or("`request` was not specified".into())
+            .ok_or_else(|| "`request` was not specified".to_string())
             .and_then(|request| match request {
                 "launch" => Ok(StartDebuggingRequestArgumentsRequest::Launch),
                 "attach" => Ok(StartDebuggingRequestArgumentsRequest::Attach),
-                _ => Err("`request` must be either `launch` or `attach`".into()),
+                _ => Err("`request` must be either `launch` or `attach`".to_string()),
             })
+    }
+
+    fn dap_config_to_scenario(&mut self, config: DebugConfig) -> Result<DebugScenario, String> {
+        build_dap_scenario(config)
     }
 }
 
 zed::register_extension!(GDScriptExtension);
 
+/// Resolves the GDScript LSP host and port from optional Zed `lsp.gdscript.settings`.
+fn resolve_lsp_endpoint(settings: Option<&Value>) -> Result<(String, u16), String> {
+    let host = settings
+        .and_then(|s| s.get("host"))
+        .and_then(|v| v.as_str())
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .unwrap_or(DEFAULT_HOST)
+        .to_string();
+
+    let port = match settings.and_then(|s| s.get("port")) {
+        Some(value) => parse_port(value, "lsp.gdscript.settings.port")?,
+        None => DEFAULT_LSP_PORT,
+    };
+
+    Ok((host, port))
+}
+
+fn missing_tcp_bridge_error(os: zed::Os) -> String {
+    let hint = match os {
+        zed::Os::Mac => "Install with: brew install netcat",
+        zed::Os::Linux => "Install with: sudo apt install netcat-openbsd (or nmap-ncat / socat)",
+        zed::Os::Windows => "Install Nmap (ncat) and ensure it is on your PATH",
+    };
+    format!("nc, ncat, or socat must be installed and available on your PATH. {hint}")
+}
+
+fn parse_port(value: &Value, field_name: &str) -> Result<u16, String> {
+    let raw = value
+        .as_u64()
+        .ok_or_else(|| format!("`{field_name}` must be a positive integer between 1 and 65535"))?;
+    if raw == 0 || raw > u16::MAX as u64 {
+        return Err(format!(
+            "`{field_name}` ({raw}) must be between 1 and 65535"
+        ));
+    }
+    Ok(raw as u16)
+}
+
+fn parse_ipv4(raw: &str, field_name: &str) -> Result<Ipv4Addr, String> {
+    if raw == "localhost" {
+        return Ok(Ipv4Addr::LOCALHOST);
+    }
+    raw.parse::<Ipv4Addr>().map_err(|_| {
+        format!("`{field_name}` ('{raw}') must be a valid IPv4 address or 'localhost'")
+    })
+}
+
+/// Parses TCP connection settings for the Godot Debug Adapter, validating host and port.
+fn parse_dap_connection(
+    configuration: &Value,
+    tcp_override: Option<TcpArgumentsTemplate>,
+) -> Result<TcpArguments, String> {
+    let host = if let Some(host_bits) = tcp_override.as_ref().and_then(|t| t.host) {
+        host_bits
+    } else if let Some(host_val) = configuration.get("host") {
+        let host_str = host_val
+            .as_str()
+            .ok_or_else(|| "`host` must be a string IPv4 address".to_string())?;
+        parse_ipv4(host_str, "host")?.to_bits()
+    } else {
+        Ipv4Addr::LOCALHOST.to_bits()
+    };
+
+    let port = if let Some(override_port) = tcp_override.as_ref().and_then(|t| t.port) {
+        if override_port == 0 {
+            return Err("`port` (0) must be between 1 and 65535".to_string());
+        }
+        override_port
+    } else if let Some(port_val) = configuration.get("port") {
+        parse_port(port_val, "port")?
+    } else {
+        DEFAULT_DAP_PORT
+    };
+
+    let timeout = tcp_override
+        .and_then(|t| t.timeout)
+        .or_else(|| configuration.get("timeout").and_then(|t| t.as_u64()));
+
+    Ok(TcpArguments {
+        host,
+        port,
+        timeout,
+    })
+}
+
+/// Resolves a missing or relative `project` path against the Zed workspace root.
+fn resolve_project_path(configuration: &mut Value, worktree_root: &str) {
+    let Some(obj) = configuration.as_object_mut() else {
+        return;
+    };
+
+    let trimmed_root = worktree_root.trim_end_matches(['/', '\\']);
+
+    match obj.get("project").and_then(|v| v.as_str()) {
+        None | Some("") => {
+            if !trimmed_root.is_empty() {
+                obj.insert("project".into(), Value::String(trimmed_root.to_string()));
+            }
+        }
+        Some(project) => {
+            let is_absolute = project.starts_with('/')
+                || project.starts_with('\\')
+                || (project.len() >= 2 && project.as_bytes()[1] == b':');
+            if !is_absolute && !trimmed_root.is_empty() {
+                let relative = project.trim_start_matches("./").trim_start_matches(".\\");
+                let resolved = if relative.is_empty() || relative == "." {
+                    trimmed_root.to_string()
+                } else {
+                    format!("{trimmed_root}/{relative}")
+                };
+                obj.insert("project".into(), Value::String(resolved));
+            }
+        }
+    }
+}
+
+/// Converts a high-level Zed `DebugConfig` (from the New Debug Session UI) into a Godot `DebugScenario`.
+fn build_dap_scenario(config: DebugConfig) -> Result<DebugScenario, String> {
+    let mut json_config = serde_json::Map::new();
+
+    match config.request {
+        DebugRequest::Launch(launch) => {
+            json_config.insert("request".into(), Value::String("launch".into()));
+
+            if let Some(cwd) = launch.cwd.filter(|s| !s.trim().is_empty()) {
+                json_config.insert("project".into(), Value::String(cwd));
+            }
+
+            let program = launch.program.trim();
+            if !program.is_empty() {
+                if program.ends_with(".tscn") || program.ends_with(".scn") {
+                    json_config.insert("scene".into(), Value::String(program.to_string()));
+                } else if !json_config.contains_key("project") {
+                    json_config.insert("project".into(), Value::String(program.to_string()));
+                }
+            }
+
+            if !launch.args.is_empty() {
+                json_config.insert(
+                    "playArgs".into(),
+                    Value::Array(launch.args.into_iter().map(Value::String).collect()),
+                );
+            }
+        }
+        DebugRequest::Attach(_) => {
+            json_config.insert("request".into(), Value::String("attach".into()));
+        }
+    }
+
+    json_config.insert("host".into(), Value::String(DEFAULT_HOST.into()));
+    json_config.insert("port".into(), Value::from(DEFAULT_DAP_PORT));
+
+    let serialized = serde_json::to_string_pretty(&Value::Object(json_config))
+        .map_err(|e| format!("Failed to serialize Godot debug scenario: {e}"))?;
+
+    Ok(DebugScenario {
+        label: config.label,
+        adapter: config.adapter,
+        build: None,
+        config: serialized,
+        tcp_connection: Some(TcpArgumentsTemplate {
+            host: Some(Ipv4Addr::LOCALHOST.to_bits()),
+            port: Some(DEFAULT_DAP_PORT),
+            timeout: None,
+        }),
+    })
+}
+
+/// Builds a syntax-highlighted `CodeLabel` for a GDScript LSP completion item.
+fn build_completion_label(completion: &Completion) -> Option<CodeLabel> {
+    let name = completion.label.as_str();
+    if name.is_empty() {
+        return None;
+    }
+
+    let detail = completion
+        .detail
+        .as_deref()
+        .or_else(|| {
+            completion
+                .label_details
+                .as_ref()
+                .and_then(|d| d.detail.as_deref())
+        })
+        .map(str::trim)
+        .filter(|d| !d.is_empty());
+
+    let (code, name_start, name_end) = match completion.kind? {
+        CompletionKind::Function | CompletionKind::Method | CompletionKind::Constructor => {
+            let prefix = "func ";
+            let code = format!("{prefix}{name}()");
+            (code, prefix.len(), prefix.len() + name.len())
+        }
+        CompletionKind::Class
+        | CompletionKind::Struct
+        | CompletionKind::Interface
+        | CompletionKind::Module => {
+            let prefix = "class ";
+            let code = format!("{prefix}{name}");
+            (code, prefix.len(), prefix.len() + name.len())
+        }
+        CompletionKind::Enum => {
+            let prefix = "enum ";
+            let code = format!("{prefix}{name}");
+            (code, prefix.len(), prefix.len() + name.len())
+        }
+        CompletionKind::Constant | CompletionKind::EnumMember => {
+            let prefix = "const ";
+            let code = format!("{prefix}{name} = 0");
+            (code, prefix.len(), prefix.len() + name.len())
+        }
+        CompletionKind::Variable | CompletionKind::Property | CompletionKind::Field => {
+            let prefix = "var ";
+            let code = format!("{prefix}{name}");
+            (code, prefix.len(), prefix.len() + name.len())
+        }
+        CompletionKind::Event => {
+            let prefix = "signal ";
+            let code = format!("{prefix}{name}");
+            (code, prefix.len(), prefix.len() + name.len())
+        }
+        CompletionKind::Keyword => (name.to_string(), 0, name.len()),
+        _ => return None,
+    };
+
+    let mut spans = vec![CodeLabelSpan::code_range(name_start..name_end)];
+
+    if let Some(detail_text) = detail {
+        spans.push(CodeLabelSpan::literal(" ", None));
+        spans.push(CodeLabelSpan::literal(
+            detail_text,
+            Some("comment".to_string()),
+        ));
+    }
+
+    Some(CodeLabel {
+        code,
+        spans,
+        filter_range: (0..name.len()).into(),
+    })
+}
+
+/// Builds a syntax-highlighted `CodeLabel` for a GDScript document/workspace symbol.
+fn build_symbol_label(symbol: &Symbol) -> Option<CodeLabel> {
+    let name = symbol.name.as_str();
+    if name.is_empty() {
+        return None;
+    }
+
+    let (prefix, suffix) = match symbol.kind {
+        SymbolKind::Function | SymbolKind::Method | SymbolKind::Constructor => ("func ", "()"),
+        SymbolKind::Class
+        | SymbolKind::Struct
+        | SymbolKind::Interface
+        | SymbolKind::Module
+        | SymbolKind::Namespace => ("class ", ""),
+        SymbolKind::Enum => ("enum ", ""),
+        SymbolKind::Constant | SymbolKind::EnumMember => ("const ", " = 0"),
+        SymbolKind::Variable | SymbolKind::Property | SymbolKind::Field => ("var ", ""),
+        SymbolKind::Event => ("signal ", ""),
+        _ => return None,
+    };
+
+    let code = format!("{prefix}{name}{suffix}");
+    let display_end = prefix.len() + name.len();
+
+    Some(CodeLabel {
+        code,
+        spans: vec![CodeLabelSpan::code_range(0..display_end)],
+        filter_range: (prefix.len()..display_end).into(),
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use zed_extension_api::{serde_json::json, Extension};
+    use zed_extension_api::{serde_json::json, AttachRequest, Extension, LaunchRequest};
 
     fn ext() -> GDScriptExtension {
         GDScriptExtension
     }
+
+    // --- DAP request kind tests ---
 
     #[test]
     fn dap_request_launch() {
@@ -147,5 +478,223 @@ mod tests {
         let mut e = ext();
         let v = json!({"host": "127.0.0.1"});
         assert!(e.dap_request_kind("godot".into(), v).is_err());
+    }
+
+    // --- LSP endpoint resolution tests ---
+
+    #[test]
+    fn lsp_endpoint_defaults() {
+        let (host, port) = resolve_lsp_endpoint(None).unwrap();
+        assert_eq!(host, "127.0.0.1");
+        assert_eq!(port, 6005);
+    }
+
+    #[test]
+    fn lsp_endpoint_custom_settings() {
+        let settings = json!({"host": "192.168.1.10", "port": 6008});
+        let (host, port) = resolve_lsp_endpoint(Some(&settings)).unwrap();
+        assert_eq!(host, "192.168.1.10");
+        assert_eq!(port, 6008);
+    }
+
+    #[test]
+    fn lsp_endpoint_rejects_invalid_port() {
+        let zero = json!({"port": 0});
+        assert!(resolve_lsp_endpoint(Some(&zero)).is_err());
+
+        let overflow = json!({"port": 70000});
+        assert!(resolve_lsp_endpoint(Some(&overflow)).is_err());
+    }
+
+    // --- DAP connection parsing tests ---
+
+    #[test]
+    fn dap_connection_defaults() {
+        let cfg = json!({"request": "launch"});
+        let tcp = parse_dap_connection(&cfg, None).unwrap();
+        assert_eq!(tcp.host, Ipv4Addr::LOCALHOST.to_bits());
+        assert_eq!(tcp.port, 6006);
+        assert_eq!(tcp.timeout, None);
+    }
+
+    #[test]
+    fn dap_connection_custom_and_localhost() {
+        let cfg = json!({"request": "attach", "host": "localhost", "port": 6010, "timeout": 5000});
+        let tcp = parse_dap_connection(&cfg, None).unwrap();
+        assert_eq!(tcp.host, Ipv4Addr::LOCALHOST.to_bits());
+        assert_eq!(tcp.port, 6010);
+        assert_eq!(tcp.timeout, Some(5000));
+    }
+
+    #[test]
+    fn dap_connection_rejects_invalid_host_or_port() {
+        let bad_host = json!({"request": "attach", "host": "not-an-ip"});
+        assert!(parse_dap_connection(&bad_host, None).is_err());
+
+        let bad_port = json!({"request": "attach", "port": 99999});
+        assert!(parse_dap_connection(&bad_port, None).is_err());
+
+        let zero_port = json!({"request": "attach", "port": 0});
+        assert!(parse_dap_connection(&zero_port, None).is_err());
+    }
+
+    #[test]
+    fn dap_connection_respects_tcp_override() {
+        let cfg = json!({"request": "attach", "port": 6006});
+        let override_tpl = TcpArgumentsTemplate {
+            host: Some(Ipv4Addr::new(10, 0, 0, 2).to_bits()),
+            port: Some(7007),
+            timeout: Some(2500),
+        };
+        let tcp = parse_dap_connection(&cfg, Some(override_tpl)).unwrap();
+        assert_eq!(tcp.host, Ipv4Addr::new(10, 0, 0, 2).to_bits());
+        assert_eq!(tcp.port, 7007);
+        assert_eq!(tcp.timeout, Some(2500));
+    }
+
+    // --- Project path resolution tests ---
+
+    #[test]
+    fn project_path_defaults_to_worktree_root() {
+        let mut cfg = json!({"request": "launch"});
+        resolve_project_path(&mut cfg, "/workspace/my-game/");
+        assert_eq!(cfg["project"], "/workspace/my-game");
+    }
+
+    #[test]
+    fn project_path_resolves_relative_subfolder() {
+        let mut cfg = json!({"request": "launch", "project": "./client"});
+        resolve_project_path(&mut cfg, "/workspace/monorepo");
+        assert_eq!(cfg["project"], "/workspace/monorepo/client");
+    }
+
+    #[test]
+    fn project_path_preserves_absolute_path() {
+        let mut cfg = json!({"request": "launch", "project": "/other/godot-project"});
+        resolve_project_path(&mut cfg, "/workspace/monorepo");
+        assert_eq!(cfg["project"], "/other/godot-project");
+    }
+
+    // --- DAP scenario conversion tests ---
+
+    #[test]
+    fn dap_scenario_launch_with_scene_and_args() {
+        let mut e = ext();
+        let scenario = e
+            .dap_config_to_scenario(DebugConfig {
+                label: "Run Level 1".into(),
+                adapter: "godot".into(),
+                request: DebugRequest::Launch(LaunchRequest {
+                    program: "res://scenes/level1.tscn".into(),
+                    cwd: Some("/workspace/game".into()),
+                    args: vec!["--verbose".into()],
+                    envs: vec![],
+                }),
+                stop_on_entry: None,
+            })
+            .unwrap();
+
+        assert_eq!(scenario.label, "Run Level 1");
+        assert_eq!(scenario.adapter, "godot");
+        let parsed: Value = serde_json::from_str(&scenario.config).unwrap();
+        assert_eq!(parsed["request"], "launch");
+        assert_eq!(parsed["project"], "/workspace/game");
+        assert_eq!(parsed["scene"], "res://scenes/level1.tscn");
+        assert_eq!(parsed["playArgs"], json!(["--verbose"]));
+        assert_eq!(parsed["port"], 6006);
+    }
+
+    #[test]
+    fn dap_scenario_attach() {
+        let mut e = ext();
+        let scenario = e
+            .dap_config_to_scenario(DebugConfig {
+                label: "Attach Godot".into(),
+                adapter: "godot".into(),
+                request: DebugRequest::Attach(AttachRequest { process_id: None }),
+                stop_on_entry: None,
+            })
+            .unwrap();
+
+        let parsed: Value = serde_json::from_str(&scenario.config).unwrap();
+        assert_eq!(parsed["request"], "attach");
+        assert_eq!(parsed["host"], "127.0.0.1");
+        assert_eq!(parsed["port"], 6006);
+    }
+
+    // --- Completion & symbol label tests ---
+
+    #[test]
+    fn completion_label_function_with_detail() {
+        let completion = Completion {
+            label: "move_and_slide".into(),
+            label_details: None,
+            detail: Some("-> bool".into()),
+            kind: Some(CompletionKind::Method),
+            insert_text_format: None,
+        };
+        let label = build_completion_label(&completion).unwrap();
+        assert_eq!(label.code, "func move_and_slide()");
+        assert_eq!(label.spans.len(), 3);
+        assert_eq!(label.filter_range.start, 0);
+        assert_eq!(label.filter_range.end, "move_and_slide".len() as u32);
+    }
+
+    #[test]
+    fn completion_label_signal() {
+        let completion = Completion {
+            label: "health_changed".into(),
+            label_details: None,
+            detail: None,
+            kind: Some(CompletionKind::Event),
+            insert_text_format: None,
+        };
+        let label = build_completion_label(&completion).unwrap();
+        assert_eq!(label.code, "signal health_changed");
+        assert_eq!(label.spans.len(), 1);
+    }
+
+    #[test]
+    fn completion_label_ignores_empty() {
+        let completion = Completion {
+            label: "".into(),
+            label_details: None,
+            detail: None,
+            kind: Some(CompletionKind::Function),
+            insert_text_format: None,
+        };
+        assert!(build_completion_label(&completion).is_none());
+    }
+
+    #[test]
+    fn symbol_label_formats_all_core_kinds() {
+        let func = build_symbol_label(&Symbol {
+            kind: SymbolKind::Function,
+            name: "_physics_process".into(),
+        })
+        .unwrap();
+        assert_eq!(func.code, "func _physics_process()");
+        assert_eq!(func.filter_range.start, 5);
+
+        let class = build_symbol_label(&Symbol {
+            kind: SymbolKind::Class,
+            name: "Player".into(),
+        })
+        .unwrap();
+        assert_eq!(class.code, "class Player");
+
+        let signal = build_symbol_label(&Symbol {
+            kind: SymbolKind::Event,
+            name: "died".into(),
+        })
+        .unwrap();
+        assert_eq!(signal.code, "signal died");
+
+        let constant = build_symbol_label(&Symbol {
+            kind: SymbolKind::Constant,
+            name: "MAX_SPEED".into(),
+        })
+        .unwrap();
+        assert_eq!(constant.code, "const MAX_SPEED = 0");
     }
 }

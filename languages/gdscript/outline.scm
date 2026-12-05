@@ -1,3 +1,7 @@
+(class_name_statement
+    "class_name" @context
+    (name) @name) @item
+
 (class_definition
     "class" @context
     name: (_) @name) @item

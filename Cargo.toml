@@ -1,10 +1,10 @@
 [package]
 name = "zed_godot_enhanced"
-version = "1.0.0"
+version = "1.1.0"
 edition = "2021"
 publish = false
 license = "MIT"
-authors = ["Julian Seidel"]
+authors = ["Jörn Seidel <joern.seidel@casoon.de>"]
 description = "Enhanced Godot Engine support for Zed with complete validation and testing"
 
 [lib]

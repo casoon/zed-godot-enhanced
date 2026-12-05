@@ -5,6 +5,30 @@ All notable changes to the Zed Godot Enhanced extension will be documented in th
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] - 2026-12-05
+
+### Added
+- **Syntax-highlighted completion & symbol labels** (`label_for_completion`, `label_for_symbol`) for GDScript functions, methods, classes, enums, constants, variables, properties, signals, and keywords
+- **Native Zed Debug UI integration** (`dap_config_to_scenario`) supporting Launch (with scene/project/playArgs) and Attach directly from Zed's debug modal
+- **Zero-config & subfolder `project` path resolution** in `get_dap_binary` (auto-defaults to workspace root and resolves relative subfolders)
+- **Godot Resource outline** (`languages/godot_resource/outline.scm`) for jumping to `[node]`, `[ext_resource]`, `[sub_resource]`, and `[connection]` sections in `.tscn`/`.tres`/`.godot` files
+- **`class_name` support** in `languages/gdscript/outline.scm`
+- **`.gdshaderinc` support** in `languages/gdshader/config.toml`
+- **Ergonomic LSP configuration**: `lsp.gdscript.settings` (`host`, `port`), workspace configuration & initialization options forwarding, `socat` fallback when `nc`/`ncat` is missing, and OS-specific install hints
+- **Expanded Godot DAP schema** (`debug_adapter_schemas/godot.json`): `scene`, `playArgs`, `timeout`, `debug_collisions`, `debug_paths`, `debug_navigation`, `debug_avoidance`, `profiling`, `disable_vsync`, `fixed_fps`, `time_scale`, `additional_options`
+- **20 automated Rust unit tests** covering LSP endpoint resolution, DAP connection validation, relative/absolute project path resolution, DAP scenario conversion, and completion/symbol labels
+- Manifest section regression checks in `scripts/validate.sh`
+
+### Fixed
+- Restored missing `[language_servers.gdscript]` and `[debug_adapters.godot]` declarations in `extension.toml`
+- Respected `binary.path` and `binary.env` in `language_server_command`
+- Added strict IPv4 (`localhost` supported) and port (`1..=65535`) validation for LSP and DAP
+- Fixed author metadata in `Cargo.toml`
+- Fixed platform extension paths and removed hardcoded local user paths in `scripts/test_local.sh`, `scripts/debug_zed_extension.sh`, and `scripts/setup_godot_integration.sh`
+
+### Changed
+- Synced `languages/gdscript/highlights.scm` and `languages/gdshader/highlights.scm` with modern Godot 4 / GDScript 2.0 & GDShader highlighting rules (global built-ins, `self`/`super`, `@comment.doc`, `#region`, `when`, `breakpoint`, `setget`, shader attributes & modifiers)
+
 ## [1.0.0] - 2025-10-08
 
 ### Added

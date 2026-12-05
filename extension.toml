@@ -1,11 +1,17 @@
 id = "godot-enhanced"
 name = "Godot Enhanced"
-version = "1.0.0"
+version = "1.1.0"
 schema_version = 1
 authors = ["Jörn Seidel <joern.seidel@casoon.de>"]
 description = "Godot Engine support for Zed — GDScript LSP, GDShader, and Godot Resource files. Based on GDQuest's zed-gdscript extension."
 repository = "https://github.com/casoon/zed-godot-enhanced"
 homepage = "https://github.com/casoon/zed-godot-enhanced"
+
+[language_servers.gdscript]
+name = "GDScript Language Server"
+language = "GDScript"
+
+[debug_adapters.godot]
 
 [grammars.gdscript]
 repository = "https://github.com/PrestonKnopp/tree-sitter-gdscript"
