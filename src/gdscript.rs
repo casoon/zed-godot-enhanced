@@ -62,10 +62,11 @@ impl zed::Extension for GDScriptExtension {
         language_server_id: &LanguageServerId,
         completion: Completion,
     ) -> Option<CodeLabel> {
-        if language_server_id.as_ref() != "gdscript" {
-            return None;
+        match language_server_id.as_ref() {
+            "gdscript" => build_completion_label(&completion),
+            "gdshader" => build_gdshader_completion_label(&completion),
+            _ => None,
         }
-        build_completion_label(&completion)
     }
 
     fn label_for_symbol(
@@ -73,10 +74,11 @@ impl zed::Extension for GDScriptExtension {
         language_server_id: &LanguageServerId,
         symbol: Symbol,
     ) -> Option<CodeLabel> {
-        if language_server_id.as_ref() != "gdscript" {
-            return None;
+        match language_server_id.as_ref() {
+            "gdscript" => build_symbol_label(&symbol),
+            "gdshader" => build_gdshader_symbol_label(&symbol),
+            _ => None,
         }
-        build_symbol_label(&symbol)
     }
 
     fn get_dap_binary(
@@ -709,6 +711,96 @@ fn build_symbol_label(symbol: &Symbol) -> Option<CodeLabel> {
     })
 }
 
+/// Builds a syntax-highlighted `CodeLabel` for a GDShader LSP completion item.
+fn build_gdshader_completion_label(completion: &Completion) -> Option<CodeLabel> {
+    let name = completion.label.as_str();
+    if name.is_empty() {
+        return None;
+    }
+
+    let detail = completion
+        .detail
+        .as_deref()
+        .or_else(|| {
+            completion
+                .label_details
+                .as_ref()
+                .and_then(|d| d.detail.as_deref())
+        })
+        .map(str::trim)
+        .filter(|d| !d.is_empty());
+
+    let (code, name_start, name_end, filter_end) = match completion.kind? {
+        CompletionKind::Function | CompletionKind::Method | CompletionKind::Constructor => {
+            let prefix = "void ";
+            let code = if name.contains('(') {
+                format!("{prefix}{name} {{}}")
+            } else {
+                format!("{prefix}{name}() {{}}")
+            };
+            let filter_len = name.find('(').unwrap_or(name.len());
+            (code, prefix.len(), prefix.len() + name.len(), filter_len)
+        }
+        CompletionKind::Struct | CompletionKind::Class => {
+            let prefix = "struct ";
+            let code = format!("{prefix}{name} {{}};");
+            (code, prefix.len(), prefix.len() + name.len(), name.len())
+        }
+        CompletionKind::Constant => {
+            let prefix = "const int ";
+            let code = format!("{prefix}{name} = 0;");
+            (code, prefix.len(), prefix.len() + name.len(), name.len())
+        }
+        CompletionKind::Variable | CompletionKind::Property | CompletionKind::Field => {
+            let prefix = "uniform float ";
+            let code = format!("{prefix}{name};");
+            (code, prefix.len(), prefix.len() + name.len(), name.len())
+        }
+        CompletionKind::Keyword => (name.to_string(), 0, name.len(), name.len()),
+        _ => return None,
+    };
+
+    let mut spans = vec![CodeLabelSpan::code_range(name_start..name_end)];
+    if let Some(detail_text) = detail {
+        spans.push(CodeLabelSpan::literal(" ", None));
+        spans.push(CodeLabelSpan::literal(
+            detail_text,
+            Some("comment".to_string()),
+        ));
+    }
+
+    Some(CodeLabel {
+        code,
+        spans,
+        filter_range: (0..filter_end).into(),
+    })
+}
+
+/// Builds a syntax-highlighted `CodeLabel` for a GDShader document/workspace symbol.
+fn build_gdshader_symbol_label(symbol: &Symbol) -> Option<CodeLabel> {
+    let name = symbol.name.as_str();
+    if name.is_empty() {
+        return None;
+    }
+
+    let (prefix, suffix) = match symbol.kind {
+        SymbolKind::Function | SymbolKind::Method => ("void ", "() {}"),
+        SymbolKind::Struct | SymbolKind::Class => ("struct ", " {};"),
+        SymbolKind::Constant => ("const int ", " = 0;"),
+        SymbolKind::Variable | SymbolKind::Property | SymbolKind::Field => ("uniform float ", ";"),
+        _ => return None,
+    };
+
+    let code = format!("{prefix}{name}{suffix}");
+    let display_end = prefix.len() + name.len();
+
+    Some(CodeLabel {
+        code,
+        spans: vec![CodeLabelSpan::code_range(0..display_end)],
+        filter_range: (prefix.len()..display_end).into(),
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1181,5 +1273,28 @@ mod tests {
     fn gdshader_lsp_errors_when_missing() {
         let err = resolve_gdshader_command(None, None, None).unwrap_err();
         assert!(err.contains("gdshader-lsp"));
+    }
+
+    #[test]
+    fn gdshader_completion_and_symbol_labels() {
+        let comp = build_gdshader_completion_label(&Completion {
+            label: "fragment".into(),
+            label_details: None,
+            detail: Some("void fragment()".into()),
+            kind: Some(CompletionKind::Function),
+            insert_text_format: None,
+        })
+        .unwrap();
+        assert_eq!(comp.code, "void fragment() {}");
+        assert_eq!(comp.spans.len(), 3);
+        assert_eq!(comp.filter_range.end, "fragment".len() as u32);
+
+        let sym = build_gdshader_symbol_label(&Symbol {
+            kind: SymbolKind::Struct,
+            name: "LightData".into(),
+        })
+        .unwrap();
+        assert_eq!(sym.code, "struct LightData {};");
+        assert_eq!(sym.filter_range.start, "struct ".len() as u32);
     }
 }

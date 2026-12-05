@@ -22,11 +22,15 @@ for f in \
     languages/gdscript/config.toml languages/gdscript/highlights.scm \
     languages/gdscript/indents.scm languages/gdscript/outline.scm \
     languages/gdscript/brackets.scm languages/gdscript/injections.scm \
+    languages/gdscript/overrides.scm languages/gdscript/embedding.scm \
     languages/gdshader/config.toml languages/gdshader/highlights.scm \
-    languages/gdshader/outline.scm \
+    languages/gdshader/outline.scm languages/gdshader/brackets.scm \
+    languages/gdshader/indents.scm languages/gdshader/tags.scm \
+    languages/gdshader/overrides.scm languages/gdshader/embedding.scm \
     languages/godot_resource/config.toml \
     languages/godot_resource/outline.scm languages/godot_resource/brackets.scm \
     languages/godot_resource/indents.scm languages/godot_resource/textobjects.scm \
+    languages/godot_resource/overrides.scm languages/godot_resource/embedding.scm \
     debug_adapter_schemas/godot.json \
     tests/fixtures/test_gdscript.gd \
     tests/fixtures/godot_project/project.godot \
