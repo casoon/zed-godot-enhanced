@@ -33,3 +33,10 @@ tmp/
 
 # Grammar checkouts from Zed dev-extension builds
 /grammars/
+
+# Local AI tooling
+.claude/
+.serena/
+
+# Local task tracking
+/plan/

@@ -3,13 +3,17 @@ name = "Godot Enhanced"
 version = "1.1.0"
 schema_version = 1
 authors = ["Jörn Seidel <joern.seidel@casoon.de>"]
-description = "Godot Engine support for Zed — GDScript LSP, GDShader, and Godot Resource files. Based on GDQuest's zed-gdscript extension."
+description = "Godot support: GDScript language server (also headless), debugger with task locator, run buttons, GDShader language server, and .tscn/.tres outlines and editing."
 repository = "https://github.com/casoon/zed-godot-enhanced"
 homepage = "https://github.com/casoon/zed-godot-enhanced"
 
 [language_servers.gdscript]
 name = "GDScript Language Server"
 language = "GDScript"
+
+[language_servers.gdshader]
+name = "GDShader Language Server"
+language = "GDShader"
 
 [debug_adapters.godot]
 

@@ -1,7 +1,7 @@
 ---
 title: Formatting
 description: Format GDScript on save with an external formatter.
-order: 2
+order: 3
 ---
 
 Formatting is not part of the extension. Zed runs an external formatter that reads GDScript on

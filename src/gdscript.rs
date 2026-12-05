@@ -23,116 +23,59 @@ impl zed::Extension for GDScriptExtension {
 
     fn language_server_command(
         &mut self,
-        _language_server_id: &LanguageServerId,
+        language_server_id: &LanguageServerId,
         worktree: &Worktree,
     ) -> Result<zed::Command> {
-        let lsp_settings = zed::settings::LspSettings::for_worktree("gdscript", worktree).ok();
-
-        let (explicit_path, explicit_args, env) = lsp_settings
-            .as_ref()
-            .and_then(|s| s.binary.as_ref())
-            .map(|b| (b.path.clone(), b.arguments.clone(), b.env.clone()))
-            .unwrap_or((None, None, None));
-
-        let settings_ref = lsp_settings.as_ref().and_then(|s| s.settings.as_ref());
-        let (host, port) = resolve_lsp_endpoint(settings_ref)?;
-        let headless = resolve_headless_settings(settings_ref)?;
-        let has_explicit_path = explicit_path.is_some();
-
-        let (command, args) = if let Some(path) = explicit_path {
-            let args = explicit_args.unwrap_or_else(|| vec![host.clone(), port.to_string()]);
-            (path, args)
-        } else {
-            let (os, _) = zed::current_platform();
-            let nc_path = if os == zed::Os::Windows {
-                worktree.which("ncat").or_else(|| worktree.which("nc"))
-            } else {
-                worktree.which("nc").or_else(|| worktree.which("ncat"))
-            };
-
-            if let Some(path) = nc_path {
-                let args = explicit_args.unwrap_or_else(|| vec![host.clone(), port.to_string()]);
-                (path, args)
-            } else if let Some(socat_path) = worktree.which("socat") {
-                let args = explicit_args
-                    .unwrap_or_else(|| vec!["STDIO".into(), format!("TCP:{host}:{port}")]);
-                (socat_path, args)
-            } else {
-                return Err(missing_tcp_bridge_error(os));
-            }
-        };
-
-        // `binary.path` is a full user override; headless mode only wraps the built-in bridge.
-        let (command, args) = match headless {
-            Some(headless) if !has_explicit_path => {
-                if zed::current_platform().0 == zed::Os::Windows {
-                    return Err(
-                        "`lsp.gdscript.settings.headless` is not supported on Windows yet. \
-                                Start the Godot editor and leave `headless` off."
-                            .into(),
-                    );
-                }
-                let sh = worktree
-                    .which("sh")
-                    .ok_or("`sh` was not found on PATH; it is required for headless mode")?;
-                let godot = headless
-                    .godot_path
-                    .clone()
-                    .or_else(|| worktree.which("godot"))
-                    .or_else(|| worktree.which("godot4"))
-                    .ok_or(
-                        "Godot was not found on PATH. Set `lsp.gdscript.settings.godot_path` \
-                         to the Godot executable (on macOS: /Applications/Godot.app/Contents/MacOS/Godot)",
-                    )?;
-                let project =
-                    headless_project_path(headless.project.as_deref(), &worktree.root_path());
-                build_headless_command(sh, &godot, &project, &host, port, command, args)
-            }
-            _ => (command, args),
-        };
-
-        Ok(zed::Command {
-            command,
-            args,
-            env: env.unwrap_or_default().into_iter().collect(),
-        })
+        match language_server_id.as_ref() {
+            "gdscript" => gdscript_language_server_command(worktree),
+            "gdshader" => gdshader_language_server_command(worktree),
+            other => Err(format!("Unsupported language server id: {other}")),
+        }
     }
 
     fn language_server_initialization_options(
         &mut self,
-        _language_server_id: &LanguageServerId,
+        language_server_id: &LanguageServerId,
         worktree: &Worktree,
     ) -> Result<Option<Value>> {
-        let options = zed::settings::LspSettings::for_worktree("gdscript", worktree)
-            .ok()
-            .and_then(|settings| settings.initialization_options);
+        let options =
+            zed::settings::LspSettings::for_worktree(language_server_id.as_ref(), worktree)
+                .ok()
+                .and_then(|settings| settings.initialization_options);
         Ok(options)
     }
 
     fn language_server_workspace_configuration(
         &mut self,
-        _language_server_id: &LanguageServerId,
+        language_server_id: &LanguageServerId,
         worktree: &Worktree,
     ) -> Result<Option<Value>> {
-        let settings = zed::settings::LspSettings::for_worktree("gdscript", worktree)
-            .ok()
-            .and_then(|settings| settings.settings);
+        let settings =
+            zed::settings::LspSettings::for_worktree(language_server_id.as_ref(), worktree)
+                .ok()
+                .and_then(|settings| settings.settings);
         Ok(settings)
     }
 
     fn label_for_completion(
         &self,
-        _language_server_id: &LanguageServerId,
+        language_server_id: &LanguageServerId,
         completion: Completion,
     ) -> Option<CodeLabel> {
+        if language_server_id.as_ref() != "gdscript" {
+            return None;
+        }
         build_completion_label(&completion)
     }
 
     fn label_for_symbol(
         &self,
-        _language_server_id: &LanguageServerId,
+        language_server_id: &LanguageServerId,
         symbol: Symbol,
     ) -> Option<CodeLabel> {
+        if language_server_id.as_ref() != "gdscript" {
+            return None;
+        }
         build_symbol_label(&symbol)
     }
 
@@ -202,6 +145,119 @@ impl zed::Extension for GDScriptExtension {
 }
 
 zed::register_extension!(GDScriptExtension);
+
+fn gdscript_language_server_command(worktree: &Worktree) -> Result<zed::Command> {
+    let lsp_settings = zed::settings::LspSettings::for_worktree("gdscript", worktree).ok();
+
+    let (explicit_path, explicit_args, env) = lsp_settings
+        .as_ref()
+        .and_then(|s| s.binary.as_ref())
+        .map(|b| (b.path.clone(), b.arguments.clone(), b.env.clone()))
+        .unwrap_or((None, None, None));
+
+    let settings_ref = lsp_settings.as_ref().and_then(|s| s.settings.as_ref());
+    let (host, port) = resolve_lsp_endpoint(settings_ref)?;
+    let headless = resolve_headless_settings(settings_ref)?;
+    let has_explicit_path = explicit_path.is_some();
+
+    let (command, args) = if let Some(path) = explicit_path {
+        let args = explicit_args.unwrap_or_else(|| vec![host.clone(), port.to_string()]);
+        (path, args)
+    } else {
+        let (os, _) = zed::current_platform();
+        let nc_path = if os == zed::Os::Windows {
+            worktree.which("ncat").or_else(|| worktree.which("nc"))
+        } else {
+            worktree.which("nc").or_else(|| worktree.which("ncat"))
+        };
+
+        if let Some(path) = nc_path {
+            let args = explicit_args.unwrap_or_else(|| vec![host.clone(), port.to_string()]);
+            (path, args)
+        } else if let Some(socat_path) = worktree.which("socat") {
+            let args =
+                explicit_args.unwrap_or_else(|| vec!["STDIO".into(), format!("TCP:{host}:{port}")]);
+            (socat_path, args)
+        } else {
+            return Err(missing_tcp_bridge_error(os));
+        }
+    };
+
+    // `binary.path` is a full user override; headless mode only wraps the built-in bridge.
+    let (command, args) = match headless {
+        Some(headless) if !has_explicit_path => {
+            if zed::current_platform().0 == zed::Os::Windows {
+                return Err(
+                    "`lsp.gdscript.settings.headless` is not supported on Windows yet. \
+                            Start the Godot editor and leave `headless` off."
+                        .into(),
+                );
+            }
+            let sh = worktree
+                .which("sh")
+                .ok_or("`sh` was not found on PATH; it is required for headless mode")?;
+            let godot = headless
+                .godot_path
+                .clone()
+                .or_else(|| worktree.which("godot"))
+                .or_else(|| worktree.which("godot4"))
+                .ok_or(
+                    "Godot was not found on PATH. Set `lsp.gdscript.settings.godot_path` \
+                     to the Godot executable (on macOS: /Applications/Godot.app/Contents/MacOS/Godot)",
+                )?;
+            let project = headless_project_path(headless.project.as_deref(), &worktree.root_path());
+            build_headless_command(sh, &godot, &project, &host, port, command, args)
+        }
+        _ => (command, args),
+    };
+
+    Ok(zed::Command {
+        command,
+        args,
+        env: env.unwrap_or_default().into_iter().collect(),
+    })
+}
+
+fn gdshader_language_server_command(worktree: &Worktree) -> Result<zed::Command> {
+    let lsp_settings = zed::settings::LspSettings::for_worktree("gdshader", worktree).ok();
+
+    let (explicit_path, explicit_args, env) = lsp_settings
+        .as_ref()
+        .and_then(|s| s.binary.as_ref())
+        .map(|b| (b.path.clone(), b.arguments.clone(), b.env.clone()))
+        .unwrap_or((None, None, None));
+
+    let detected_path = worktree
+        .which("gdshader-lsp")
+        .or_else(|| worktree.which("gdshader_lsp"));
+
+    let (command, args) = resolve_gdshader_command(explicit_path, explicit_args, detected_path)?;
+
+    Ok(zed::Command {
+        command,
+        args,
+        env: env.unwrap_or_default().into_iter().collect(),
+    })
+}
+
+/// Resolves the GDShader LSP binary and arguments from user settings or PATH detection.
+/// gdshader-lsp listens on TCP unless it gets `--stdio`, so that is the default argument.
+fn resolve_gdshader_command(
+    explicit_path: Option<String>,
+    explicit_args: Option<Vec<String>>,
+    detected_path: Option<String>,
+) -> Result<(String, Vec<String>), String> {
+    let command = explicit_path.or(detected_path).ok_or_else(|| {
+        "gdshader-lsp was not found on PATH. Download it from \
+         https://github.com/Dead-Shrimp-Studio/gdshader-lsp-cpp/releases, put it on PATH as \
+         `gdshader-lsp`, or set `lsp.gdshader.binary.path` in Zed settings."
+            .to_string()
+    })?;
+    Ok((
+        command,
+        explicit_args.unwrap_or_else(|| vec!["--stdio".to_string()]),
+    ))
+}
 
 /// Resolves the GDScript LSP host and port from optional Zed `lsp.gdscript.settings`.
 fn resolve_lsp_endpoint(settings: Option<&Value>) -> Result<(String, u16), String> {
@@ -1096,5 +1152,34 @@ mod tests {
                 "lldb".into(),
             )
             .is_none());
+    }
+
+    // --- GDShader LSP resolution tests ---
+
+    #[test]
+    fn gdshader_lsp_prefers_explicit_path_and_args() {
+        let (cmd, args) = resolve_gdshader_command(
+            Some("/custom/gdshader-lsp".into()),
+            Some(vec!["--stdio".into()]),
+            Some("/usr/local/bin/gdshader-lsp".into()),
+        )
+        .unwrap();
+        assert_eq!(cmd, "/custom/gdshader-lsp");
+        assert_eq!(args, vec!["--stdio"]);
+    }
+
+    #[test]
+    fn gdshader_lsp_falls_back_to_detected_binary() {
+        let (cmd, args) =
+            resolve_gdshader_command(None, None, Some("/opt/homebrew/bin/gdshader-lsp".into()))
+                .unwrap();
+        assert_eq!(cmd, "/opt/homebrew/bin/gdshader-lsp");
+        assert_eq!(args, vec!["--stdio"]);
+    }
+
+    #[test]
+    fn gdshader_lsp_errors_when_missing() {
+        let err = resolve_gdshader_command(None, None, None).unwrap_err();
+        assert!(err.contains("gdshader-lsp"));
     }
 }

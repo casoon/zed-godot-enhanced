@@ -193,7 +193,7 @@ fragment`;
     width="wide"
     eyebrow="Scenes, resources, shaders"
     title="Outlines for .tscn, .tres and .gdshader"
-    lead="The outline panel lists the sections of scene and resource files and the functions and uniforms of shaders, so you jump instead of scrolling."
+    lead="The outline panel lists the sections of scene and resource files and the functions and uniforms of shaders, so you jump instead of scrolling. With gdshader-lsp installed, shaders also get diagnostics, completion and hover."
   >
     <div class="pairs">
       <div class="pair">
@@ -221,6 +221,7 @@ fragment`;
       { topic: '`class_name` and shader `uniform` in the outline', cells: ['No', 'Yes'] },
       { topic: '`lsp.gdscript.settings` for host and port, `socat` fallback', cells: ['No', 'Yes'] },
       { topic: 'Headless language server and run buttons', cells: ['No', 'Yes'] },
+      { topic: 'GDShader language server (gdshader-lsp)', cells: ['No', 'Yes'] },
       { topic: 'In the Zed extension registry', cells: ['Yes', 'No, installed as a dev extension'] },
     ]}
   />
@@ -233,6 +234,7 @@ fragment`;
       'Language features need Godot: an open editor with the language server enabled, or headless mode on macOS and Linux.',
       '`nc`, `ncat` or `socat` must be on `PATH`; the extension does not ship a bridge.',
       'Godot’s debug adapter sends no local variables, so the Locals scope in Zed stays empty; members are shown.',
+      'Shader diagnostics and completion need gdshader-lsp on `PATH`; the extension does not download it.',
       'Formatting is not part of the extension; Zed runs an external formatter such as gdscript-formatter.',
     ]}
   />

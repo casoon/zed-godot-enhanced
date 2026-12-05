@@ -1,8 +1,8 @@
 # zed-godot-enhanced
 
 Godot support for the [Zed](https://zed.dev) editor: the GDScript language server and debug
-adapter built into Godot, run buttons for scenes, and syntax highlighting with outlines for
-GDScript, GDShader and Godot resource files. It builds on
+adapter built into Godot, run buttons for scenes, a GDShader language server, and syntax
+highlighting with outlines for GDScript, GDShader and Godot resource files. It builds on
 [GDQuest's zed-gdscript](https://github.com/GDQuest/zed-gdscript).
 
 [![Version](https://img.shields.io/badge/version-1.1.0-blue.svg)](CHANGELOG.md)
@@ -19,6 +19,8 @@ GDScript, GDShader and Godot resource files. It builds on
   call stack. Godot's run flags are in the schema, and tasks that run `godot` become debug
   scenarios.
 - **Run buttons:** ▶ on `.tscn` headers and script `extends` lines runs the scene or the project.
+- **Shaders:** diagnostics, completion and hover for `.gdshader` files through
+  [gdshader-lsp](https://github.com/Dead-Shrimp-Studio/gdshader-lsp-cpp), which you install once.
 - **Highlighting and outlines:** GDScript (`.gd`), GDShader (`.gdshader`, `.gdshaderinc`) and
   Godot resources (`.tscn`, `.tres`, `.godot`, `.import`, `.gdextension`). Outlines list
   `class_name`, shader uniforms and scene sections such as nodes and signal connections.
@@ -31,6 +33,7 @@ GDScript, GDShader and Godot resource files. It builds on
 | Zed Debug UI scenarios and task locator | Yes | No |
 | Headless language server (no Godot window) | Yes | No |
 | Run buttons for scenes and the project | Yes | No |
+| GDShader language server (gdshader-lsp) | Yes | No |
 | Outline for `.tscn`, `.tres`, `.godot` | Yes | No |
 | `class_name` and shader `uniform` in the outline | Yes | No |
 | `lsp.gdscript.settings` for host and port, `socat` fallback | Yes | No |
@@ -59,6 +62,8 @@ in Zed.
 - [Configuration](https://casoon.github.io/zed-godot-enhanced/docs/getting-started/configuration/):
   host and port, headless mode, engine documentation, opening files from Godot
 - [Running scenes](https://casoon.github.io/zed-godot-enhanced/docs/guides/running/)
+- [Shaders](https://casoon.github.io/zed-godot-enhanced/docs/guides/shaders/): installing
+  gdshader-lsp
 - [Debugging](https://casoon.github.io/zed-godot-enhanced/docs/guides/debugging/)
 - [Formatting](https://casoon.github.io/zed-godot-enhanced/docs/guides/formatting/)
 

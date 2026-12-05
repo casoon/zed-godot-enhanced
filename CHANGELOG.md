@@ -14,6 +14,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **GDShader:** the outline lists `uniform` declarations next to functions.
 - **GDShader:** the outline also lists top-level `const` and `struct` declarations.
 - **Godot Resource:** bracket matching, indentation and text objects for `.tscn`/`.tres` files.
+- **GDShader:** `.gdshader` files get diagnostics, completion and hover from
+  [gdshader-lsp](https://github.com/Dead-Shrimp-Studio/gdshader-lsp-cpp) when it is on `PATH`
+  or set in `lsp.gdshader.binary.path`. Details:
+  [Shaders](https://casoon.github.io/zed-godot-enhanced/docs/guides/shaders/).
 - **LSP:** opt-in headless mode (`lsp.gdscript.settings.headless`) starts Godot as a windowless
   language server, so no Godot editor has to be open (macOS and Linux).
 - **Tasks:** ▶ run indicators on `.tscn` headers and script `extends` lines with the tasks

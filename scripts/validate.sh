@@ -42,6 +42,7 @@ echo "=== Phase 2: Manifest & JSON validity ==="
 
 for section in \
     "\[language_servers\.gdscript\]" \
+    "\[language_servers\.gdshader\]" \
     "\[debug_adapters\.godot\]" \
     "\[debug_locators\.godot\]" \
     "\[grammars\.gdscript\]" \
