@@ -1,0 +1,8 @@
+; Minimal Godot 4 fixture project for validating zed-godot-enhanced.
+config_version=5
+
+[application]
+
+config/name="Zed Godot Enhanced Fixture"
+run/main_scene="res://main.tscn"
+config/features=PackedStringArray("4.3")

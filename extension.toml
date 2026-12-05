@@ -13,6 +13,8 @@ language = "GDScript"
 
 [debug_adapters.godot]
 
+[debug_locators.godot]
+
 [grammars.gdscript]
 repository = "https://github.com/PrestonKnopp/tree-sitter-gdscript"
 commit = "0b9f60ebaa1c31f5153dd3a3b283ca0725734378"

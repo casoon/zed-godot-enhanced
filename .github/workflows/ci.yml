@@ -42,3 +42,6 @@ jobs:
 
       - name: Validate repository structure
         run: bash scripts/validate.sh
+
+      - name: LSP TCP bridge smoke test (mock)
+        run: bash scripts/smoke_test_lsp.sh --mock

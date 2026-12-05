@@ -27,7 +27,11 @@ for f in \
     languages/godot_resource/config.toml \
     languages/godot_resource/outline.scm \
     debug_adapter_schemas/godot.json \
-    tests/fixtures/test_gdscript.gd
+    tests/fixtures/test_gdscript.gd \
+    tests/fixtures/godot_project/project.godot \
+    tests/fixtures/godot_project/main.tscn \
+    tests/fixtures/godot_project/main.gd \
+    scripts/smoke_test_lsp.sh
 do
     if [ -f "$f" ]; then pass "$f"; else fail "$f missing"; fi
 done
@@ -38,6 +42,7 @@ echo "=== Phase 2: Manifest & JSON validity ==="
 for section in \
     "\[language_servers\.gdscript\]" \
     "\[debug_adapters\.godot\]" \
+    "\[debug_locators\.godot\]" \
     "\[grammars\.gdscript\]" \
     "\[grammars\.gdshader\]" \
     "\[grammars\.godot_resource\]"
@@ -48,6 +53,65 @@ do
         fail "extension.toml missing $section"
     fi
 done
+
+if command -v python3 &>/dev/null; then
+    if python3 - <<'PYEOF'
+import glob, sys
+
+errors = []
+for path in sorted(glob.glob("languages/*/*.scm")):
+    with open(path, "r", encoding="utf-8") as f:
+        text = f.read()
+    stack = []
+    in_str = False
+    escape = False
+    line = 1
+    i = 0
+    while i < len(text):
+        ch = text[i]
+        if ch == "\n":
+            line += 1
+        if in_str:
+            if escape:
+                escape = False
+            elif ch == "\\":
+                escape = True
+            elif ch == '"':
+                in_str = False
+        else:
+            if ch == ";":
+                while i < len(text) and text[i] != "\n":
+                    i += 1
+                continue
+            elif ch == '"':
+                in_str = True
+            elif ch in "([":
+                stack.append((ch, line))
+            elif ch in ")]":
+                expected = "(" if ch == ")" else "["
+                if not stack or stack[-1][0] != expected:
+                    errors.append(f"{path}:{line}: unexpected '{ch}'")
+                else:
+                    stack.pop()
+        i += 1
+    if in_str:
+        errors.append(f"{path}: unterminated string literal")
+    for opener, open_line in stack:
+        errors.append(f"{path}:{open_line}: unclosed '{opener}'")
+
+if errors:
+    for err in errors:
+        print(err, file=sys.stderr)
+    sys.exit(1)
+PYEOF
+    then
+        pass "All .scm Tree-sitter queries have balanced S-expression syntax"
+    else
+        fail "One or more .scm Tree-sitter queries have syntax errors"
+    fi
+else
+    warn "python3 not installed, skipping .scm syntax check"
+fi
 
 if command -v jq &>/dev/null; then
     if jq empty debug_adapter_schemas/godot.json 2>/dev/null; then

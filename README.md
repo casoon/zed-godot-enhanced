@@ -12,13 +12,13 @@ Enhanced Godot Engine support for Zed Editor, building on [GDQuest's zed-gdscrip
 | Feature | `zed-godot-enhanced` | `GDQuest/zed-gdscript` |
 |---------|----------------------|------------------------|
 | Syntax-highlighted autocomplete & symbol labels (`label_for_completion` / `label_for_symbol`) | Yes | No |
-| Native Zed Debug UI support (`dap_config_to_scenario`) | Yes | No |
+| Native Zed Debug UI support (`dap_config_to_scenario`) & Task Locator (`dap_locator_create_scenario`) | Yes | No |
 | Auto-resolve missing or relative subfolder `project` paths in DAP | Yes | No |
 | `.tscn` / `.tres` / `.godot` Outline (`languages/godot_resource/outline.scm`) | Yes | No |
 | `class_name` in GDScript Outline | Yes | No |
 | `lsp.gdscript.settings` (`host`/`port`), workspace config forwarding & `socat` fallback | Yes | No |
 | Strict IPv4 & port validation + full Godot DAP launch flags schema | Yes | Partial |
-| Automated Rust unit tests (`cargo test`) & GitHub Actions CI | 20 tests + CI | No |
+| Automated Rust unit tests (`cargo test`), `.scm` query checks, LSP mock smoke test & GitHub Actions CI | 24 tests + CI | No |
 
 ---
 
@@ -26,14 +26,14 @@ Enhanced Godot Engine support for Zed Editor, building on [GDQuest's zed-gdscrip
 
 | Area | Current state |
 |------|---------------|
-| Extension manifest | Complete (`[language_servers.gdscript]`, `[debug_adapters.godot]`, 3 grammars) |
+| Extension manifest | Complete (`[language_servers.gdscript]`, `[debug_adapters.godot]`, `[debug_locators.godot]`, 3 grammars) |
 | Rust extension code | Complete, builds cleanly for native & `wasm32-wasip1` |
 | GDScript LSP | Supports `binary.path`/`arguments`/`env`, `settings.host`/`port`, `nc`/`ncat`/`socat` fallback, workspace config & init options |
 | Completion & Symbol labels | Implemented (`label_for_completion` & `label_for_symbol`) with Tree-sitter highlighting |
-| Godot debug adapter | Full `get_dap_binary`, `dap_request_kind`, `dap_config_to_scenario`, subfolder `project` resolution, full DAP JSON schema |
+| Godot debug adapter | Full `get_dap_binary`, `dap_request_kind`, `dap_config_to_scenario`, `dap_locator_create_scenario`, subfolder `project` resolution, full DAP JSON schema |
 | Tree-sitter language files | GDScript (`.gd`), GDShader (`.gdshader`, `.gdshaderinc`), Godot Resource (`.tres`, `.tscn`, `.godot`, `.import`, `.gdextension`) + outlines |
-| Tests | 20 unit tests (`cargo test`) + 25/25 `scripts/validate.sh` checks passing |
-| CI | GitHub Actions workflow (`fmt`, `clippy -D warnings`, `test`, WASM build, `validate.sh`) |
+| Tests | 24 unit tests (`cargo test`) + 31/31 `scripts/validate.sh` checks + `scripts/smoke_test_lsp.sh --mock` |
+| CI | GitHub Actions workflow (`fmt`, `clippy -D warnings`, `test`, WASM build, `validate.sh`, LSP mock smoke test) |
 | Live E2E validation | Manual smoke test in live Zed + Godot still tracked in [#8](https://github.com/casoon/zed-godot-enhanced/issues/8) |
 
 ---

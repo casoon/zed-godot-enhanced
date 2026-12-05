@@ -6,7 +6,8 @@ use zed_extension_api::{
     serde_json::{self, Value},
     CodeLabel, CodeLabelSpan, DebugAdapterBinary, DebugConfig, DebugRequest, DebugScenario,
     DebugTaskDefinition, LanguageServerId, Result, StartDebuggingRequestArguments,
-    StartDebuggingRequestArgumentsRequest, TcpArguments, TcpArgumentsTemplate, Worktree,
+    StartDebuggingRequestArgumentsRequest, TaskTemplate, TcpArguments, TcpArgumentsTemplate,
+    Worktree,
 };
 
 const DEFAULT_HOST: &str = "127.0.0.1";
@@ -156,6 +157,16 @@ impl zed::Extension for GDScriptExtension {
 
     fn dap_config_to_scenario(&mut self, config: DebugConfig) -> Result<DebugScenario, String> {
         build_dap_scenario(config)
+    }
+
+    fn dap_locator_create_scenario(
+        &mut self,
+        _locator_name: String,
+        build_task: TaskTemplate,
+        resolved_label: String,
+        debug_adapter_name: String,
+    ) -> Option<DebugScenario> {
+        locate_godot_debug_scenario(build_task, resolved_label, debug_adapter_name)
     }
 }
 
@@ -330,6 +341,85 @@ fn build_dap_scenario(config: DebugConfig) -> Result<DebugScenario, String> {
     })
 }
 
+/// Translates a Zed task invoking Godot (e.g. `godot --path ... res://main.tscn`)
+/// into a launchable Godot `DebugScenario`.
+fn locate_godot_debug_scenario(
+    task: TaskTemplate,
+    resolved_label: String,
+    debug_adapter_name: String,
+) -> Option<DebugScenario> {
+    if !debug_adapter_name.is_empty() && debug_adapter_name != "godot" {
+        return None;
+    }
+
+    if !is_godot_command(&task.command) {
+        return None;
+    }
+
+    let mut project = task.cwd.filter(|s| !s.trim().is_empty());
+    let mut scene: Option<String> = None;
+    let mut play_args: Vec<String> = Vec::new();
+
+    let mut iter = task.args.into_iter();
+    while let Some(arg) = iter.next() {
+        if arg == "--path" {
+            if let Some(path_val) = iter.next() {
+                project = Some(path_val);
+            }
+        } else if let Some(path_val) = arg.strip_prefix("--path=") {
+            if !path_val.is_empty() {
+                project = Some(path_val.to_string());
+            }
+        } else if scene.is_none() && (arg.ends_with(".tscn") || arg.ends_with(".scn")) {
+            scene = Some(arg);
+        } else {
+            play_args.push(arg);
+        }
+    }
+
+    let mut json_config = serde_json::Map::new();
+    json_config.insert("request".into(), Value::String("launch".into()));
+    json_config.insert("host".into(), Value::String(DEFAULT_HOST.into()));
+    json_config.insert("port".into(), Value::from(DEFAULT_DAP_PORT));
+
+    if let Some(project_path) = project {
+        json_config.insert("project".into(), Value::String(project_path));
+    }
+    if let Some(scene_path) = scene {
+        json_config.insert("scene".into(), Value::String(scene_path));
+    }
+    if !play_args.is_empty() {
+        json_config.insert(
+            "playArgs".into(),
+            Value::Array(play_args.into_iter().map(Value::String).collect()),
+        );
+    }
+
+    let serialized = serde_json::to_string_pretty(&Value::Object(json_config)).ok()?;
+
+    Some(DebugScenario {
+        label: resolved_label,
+        adapter: "godot".into(),
+        build: None,
+        config: serialized,
+        tcp_connection: Some(TcpArgumentsTemplate {
+            host: Some(Ipv4Addr::LOCALHOST.to_bits()),
+            port: Some(DEFAULT_DAP_PORT),
+            timeout: None,
+        }),
+    })
+}
+
+fn is_godot_command(command: &str) -> bool {
+    let basename = command
+        .rsplit(['/', '\\'])
+        .next()
+        .unwrap_or(command)
+        .to_ascii_lowercase();
+    let stem = basename.strip_suffix(".exe").unwrap_or(&basename);
+    stem == "godot" || stem == "godot4" || stem.starts_with("godot_") || stem.starts_with("godot-")
+}
+
 /// Builds a syntax-highlighted `CodeLabel` for a GDScript LSP completion item.
 fn build_completion_label(completion: &Completion) -> Option<CodeLabel> {
     let name = completion.label.as_str();
@@ -349,11 +439,16 @@ fn build_completion_label(completion: &Completion) -> Option<CodeLabel> {
         .map(str::trim)
         .filter(|d| !d.is_empty());
 
-    let (code, name_start, name_end) = match completion.kind? {
+    let (code, name_start, name_end, filter_end) = match completion.kind? {
         CompletionKind::Function | CompletionKind::Method | CompletionKind::Constructor => {
             let prefix = "func ";
-            let code = format!("{prefix}{name}()");
-            (code, prefix.len(), prefix.len() + name.len())
+            let (code, display_len) = if name.contains('(') {
+                (format!("{prefix}{name}"), name.len())
+            } else {
+                (format!("{prefix}{name}()"), name.len())
+            };
+            let filter_len = name.find('(').unwrap_or(name.len());
+            (code, prefix.len(), prefix.len() + display_len, filter_len)
         }
         CompletionKind::Class
         | CompletionKind::Struct
@@ -361,29 +456,29 @@ fn build_completion_label(completion: &Completion) -> Option<CodeLabel> {
         | CompletionKind::Module => {
             let prefix = "class ";
             let code = format!("{prefix}{name}");
-            (code, prefix.len(), prefix.len() + name.len())
+            (code, prefix.len(), prefix.len() + name.len(), name.len())
         }
         CompletionKind::Enum => {
             let prefix = "enum ";
             let code = format!("{prefix}{name}");
-            (code, prefix.len(), prefix.len() + name.len())
+            (code, prefix.len(), prefix.len() + name.len(), name.len())
         }
         CompletionKind::Constant | CompletionKind::EnumMember => {
             let prefix = "const ";
             let code = format!("{prefix}{name} = 0");
-            (code, prefix.len(), prefix.len() + name.len())
+            (code, prefix.len(), prefix.len() + name.len(), name.len())
         }
         CompletionKind::Variable | CompletionKind::Property | CompletionKind::Field => {
             let prefix = "var ";
             let code = format!("{prefix}{name}");
-            (code, prefix.len(), prefix.len() + name.len())
+            (code, prefix.len(), prefix.len() + name.len(), name.len())
         }
         CompletionKind::Event => {
             let prefix = "signal ";
             let code = format!("{prefix}{name}");
-            (code, prefix.len(), prefix.len() + name.len())
+            (code, prefix.len(), prefix.len() + name.len(), name.len())
         }
-        CompletionKind::Keyword => (name.to_string(), 0, name.len()),
+        CompletionKind::Keyword => (name.to_string(), 0, name.len(), name.len()),
         _ => return None,
     };
 
@@ -400,7 +495,7 @@ fn build_completion_label(completion: &Completion) -> Option<CodeLabel> {
     Some(CodeLabel {
         code,
         spans,
-        filter_range: (0..name.len()).into(),
+        filter_range: (0..filter_end).into(),
     })
 }
 
@@ -696,5 +791,123 @@ mod tests {
         })
         .unwrap();
         assert_eq!(constant.code, "const MAX_SPEED = 0");
+    }
+
+    #[test]
+    fn completion_label_function_already_has_parens() {
+        let with_empty_parens = Completion {
+            label: "move_and_slide()".into(),
+            label_details: None,
+            detail: Some("-> bool".into()),
+            kind: Some(CompletionKind::Method),
+            insert_text_format: None,
+        };
+        let label = build_completion_label(&with_empty_parens).unwrap();
+        assert_eq!(label.code, "func move_and_slide()");
+        assert_eq!(label.filter_range.start, 0);
+        assert_eq!(label.filter_range.end, "move_and_slide".len() as u32);
+
+        let with_params = Completion {
+            label: "clamp(value, min, max)".into(),
+            label_details: None,
+            detail: None,
+            kind: Some(CompletionKind::Function),
+            insert_text_format: None,
+        };
+        let label2 = build_completion_label(&with_params).unwrap();
+        assert_eq!(label2.code, "func clamp(value, min, max)");
+        assert_eq!(label2.filter_range.end, "clamp".len() as u32);
+    }
+
+    // --- DAP locator tests ---
+
+    #[test]
+    fn dap_locator_matches_godot_task_with_path_and_scene() {
+        let mut e = ext();
+        let scenario = e
+            .dap_locator_create_scenario(
+                "godot".into(),
+                TaskTemplate {
+                    label: "Run Godot".into(),
+                    command: "/opt/homebrew/bin/godot".into(),
+                    args: vec![
+                        "--path".into(),
+                        "/workspace/game".into(),
+                        "res://main.tscn".into(),
+                        "--verbose".into(),
+                    ],
+                    env: vec![],
+                    cwd: Some("/workspace".into()),
+                },
+                "Run Godot".into(),
+                "godot".into(),
+            )
+            .unwrap();
+
+        assert_eq!(scenario.adapter, "godot");
+        assert!(scenario.build.is_none());
+        let parsed: Value = serde_json::from_str(&scenario.config).unwrap();
+        assert_eq!(parsed["request"], "launch");
+        assert_eq!(parsed["project"], "/workspace/game");
+        assert_eq!(parsed["scene"], "res://main.tscn");
+        assert_eq!(parsed["playArgs"], json!(["--verbose"]));
+    }
+
+    #[test]
+    fn dap_locator_matches_godot_task_with_cwd_only() {
+        let mut e = ext();
+        let scenario = e
+            .dap_locator_create_scenario(
+                "godot".into(),
+                TaskTemplate {
+                    label: "Play".into(),
+                    command: "godot4.exe".into(),
+                    args: vec![],
+                    env: vec![],
+                    cwd: Some("C:\\dev\\my-game".into()),
+                },
+                "Play".into(),
+                "godot".into(),
+            )
+            .unwrap();
+
+        let parsed: Value = serde_json::from_str(&scenario.config).unwrap();
+        assert_eq!(parsed["project"], "C:\\dev\\my-game");
+        assert!(parsed.get("scene").is_none());
+        assert!(parsed.get("playArgs").is_none());
+    }
+
+    #[test]
+    fn dap_locator_ignores_non_godot_tasks_and_adapters() {
+        let mut e = ext();
+        assert!(e
+            .dap_locator_create_scenario(
+                "godot".into(),
+                TaskTemplate {
+                    label: "Cargo".into(),
+                    command: "cargo".into(),
+                    args: vec!["run".into()],
+                    env: vec![],
+                    cwd: None,
+                },
+                "Cargo".into(),
+                "godot".into(),
+            )
+            .is_none());
+
+        assert!(e
+            .dap_locator_create_scenario(
+                "godot".into(),
+                TaskTemplate {
+                    label: "Godot".into(),
+                    command: "godot".into(),
+                    args: vec![],
+                    env: vec![],
+                    cwd: None,
+                },
+                "Godot".into(),
+                "lldb".into(),
+            )
+            .is_none());
     }
 }
