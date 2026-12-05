@@ -1,0 +1,80 @@
+id: zed-e2e
+title: Godot Enhanced end to end in Zed
+objective: >-
+  Confirm that the dev extension loads in Zed and that highlighting, outlines,
+  the Godot language server, run indicators and the debugger work against the
+  fixture project started by scripts/e2e_setup.sh.
+category: desktop
+preconditions:
+  - id: dev_extension_installed
+    description: Extensions → Install Dev Extension… → this repository (or Rebuild after changes).
+  - id: fixture_running
+    description: Godot headless with LSP 6005 and DAP 6006, fixture project open in Zed.
+    setup_command: scripts/e2e_setup.sh
+steps:
+  - action: navigate
+    value: main.gd
+    expect:
+      type: text_contains
+      target: { label: status bar language }
+      value: GDScript
+      description: main.gd is highlighted and detected as GDScript.
+  - action: click
+    target: { label: breadcrumb main.gd }
+    expect:
+      type: text_contains
+      target: { label: outline }
+      value: class_name FixtureMain
+      description: Outline lists class_name, signal, enum, const, vars and funcs.
+  - action: navigate
+    value: diagnostics_sample.gd
+    expect:
+      type: count_gte
+      target: { label: diagnostics errors }
+      value: 3
+      description: Godot LSP reports errors, including the cross-file Player.take_damage(int) check.
+  - action: navigate
+    value: main.tscn
+    expect:
+      type: text_contains
+      target: { label: outline }
+      value: node "Player"
+      description: main.tscn is a Godot Resource with section outline.
+  - action: click
+    target: { label: run indicator on gd_scene line }
+    expect:
+      type: text_contains
+      target: { label: task menu }
+      value: "Godot: run scene main.tscn"
+      description: Run indicator offers run scene and run project.
+  - action: navigate
+    value: glow.gdshader
+    expect:
+      type: text_contains
+      target: { label: outline }
+      value: uniform glow_color
+      description: GDShader outline lists uniforms and functions.
+  - action: hover
+    target: { text: print }
+    expect:
+      type: visible
+      target: { label: hover popover }
+      description: LSP hover shows documentation (needs a focused window and real mouse hover).
+  - action: click
+    target: { label: "debug panel New Session → Godot: Main Scene" }
+    expect:
+      type: text_contains
+      target: { label: debug console }
+      value: FixtureMain ready at speed
+      description: Debug launch from .zed/debug.json runs main.tscn.
+  - action: assert
+    note: Set a breakpoint in _physics_process, confirm it is hit, variables show, and Stop ends the game.
+    expect:
+      type: custom
+      description: Breakpoint hit, variables listed, Stop ends the process.
+assertions:
+  - id: no_extension_errors
+    type: command_exit_zero
+    command: "! grep -E 'ERROR.*(godot-enhanced|gdscript|gdshader|godot_resource)' ~/Library/Logs/Zed/Zed.log"
+    description: Zed log has no extension or query errors.
+review: [usability]

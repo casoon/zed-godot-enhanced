@@ -1,0 +1,14 @@
+[
+  {
+    "label": "Godot: Main Scene",
+    "adapter": "godot",
+    "request": "launch",
+    "scene": "main"
+  },
+  {
+    "label": "Godot: Current Scene",
+    "adapter": "godot",
+    "request": "launch",
+    "scene": "current"
+  }
+]

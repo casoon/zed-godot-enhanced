@@ -14,7 +14,7 @@
     "scene": {
       "type": "string",
       "default": "main",
-      "description": "Scene to launch: 'main', 'current', or a path to a custom .tscn scene"
+      "description": "Scene to launch: 'main' (project main scene), 'current' (the scene open in the Godot editor, not in Zed), or a res:// path to a .tscn scene"
     },
     "platform": {
       "type": "string",

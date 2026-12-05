@@ -25,7 +25,8 @@ for f in \
     languages/gdshader/config.toml languages/gdshader/highlights.scm \
     languages/gdshader/outline.scm \
     languages/godot_resource/config.toml \
-    languages/godot_resource/outline.scm \
+    languages/godot_resource/outline.scm languages/godot_resource/brackets.scm \
+    languages/godot_resource/indents.scm languages/godot_resource/textobjects.scm \
     debug_adapter_schemas/godot.json \
     tests/fixtures/test_gdscript.gd \
     tests/fixtures/godot_project/project.godot \

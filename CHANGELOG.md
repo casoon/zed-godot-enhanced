@@ -10,10 +10,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - **GDShader:** the outline lists `uniform` declarations next to functions.
+- **GDShader:** the outline also lists top-level `const` and `struct` declarations.
+- **Godot Resource:** bracket matching, indentation and text objects for `.tscn`/`.tres` files.
+- **LSP:** opt-in headless mode (`lsp.gdscript.settings.headless`) starts Godot as a windowless
+  language server, so no Godot editor has to be open (macOS and Linux).
+- **Tasks:** ▶ run indicators on `.tscn` headers and script `extends` lines with the tasks
+  "Godot: run scene" and "Godot: run project".
 
 ### Changed
 
+- **Debugger:** the schema explains that `scene: "current"` is the scene open in the Godot editor.
+- **Docs:** README recommends GDQuest's `gdscript-formatter` and explains opening engine docs
+  with `editor: go to declaration`.
 - **Contributors:** `grammars/` from Zed's dev-extension build is ignored by git.
+- **Contributors:** `scripts/e2e_setup.sh` and the App Quality Kit scenario
+  `.aqk/scenarios/zed-e2e.yaml` prepare and describe a live check in Zed; the fixture project
+  gained `player.gd`, `diagnostics_sample.gd`, `glow.gdshader` and `.zed/debug.json`.
 
 ## [1.1.0] - 2026-12-05
 

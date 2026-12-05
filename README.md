@@ -130,8 +130,8 @@ Add to your `~/.config/zed/settings.json` (optional — defaults to `127.0.0.1:6
       "hard_tabs": false,
       "formatter": {
         "external": {
-          "command": "gdformat",
-          "arguments": ["-"]
+          "command": "gdscript-formatter",
+          "arguments": []
         }
       }
     }
@@ -140,6 +140,28 @@ Add to your `~/.config/zed/settings.json` (optional — defaults to `127.0.0.1:6
 ```
 
 You can also override `lsp.gdscript.binary` (`path`, `arguments`, `env`) directly if needed.
+
+#### Headless language server (no Godot editor window)
+
+With `headless` on, the extension starts Godot itself as a windowless language server (`godot --headless --editor --lsp-port <port>`) when nothing listens on the port yet, and stops it when Zed shuts the server down. If a Godot editor is already running on that port, it connects to it as usual.
+
+```json
+{
+  "lsp": {
+    "gdscript": {
+      "settings": {
+        "headless": true,
+        "godot_path": "/Applications/Godot.app/Contents/MacOS/Godot",
+        "project": "."
+      }
+    }
+  }
+}
+```
+
+- `godot_path`: optional when `godot` or `godot4` is on your `PATH`.
+- `project`: Godot project folder, absolute or relative to the workspace root (default: the root).
+- The first start of a project imports it and can take a few seconds. Not available on Windows yet.
 
 ### 3. Open Files in Zed from Godot
 
@@ -172,7 +194,13 @@ Create `.zed/debug.json` in your project root:
 
 Press `F4` to start debugging session.
 
-Debugging support still needs end-to-end validation against a running Godot project. See [issue #8](https://github.com/casoon/zed-godot-enhanced/issues/8).
+`scene` accepts `"main"` (default), a scene path such as `"res://levels/level_1.tscn"`, or `"current"`. `"current"` is the scene open in the Godot editor, not the file open in Zed; to debug a specific scene, give its path.
+
+Launching `main` and `current` was verified end to end with Zed 1.31 and Godot 4.7. Breakpoints and stepping are tracked in [#14](https://github.com/casoon/zed-godot-enhanced/issues/14).
+
+### Run buttons
+
+`.tscn` files show a ▶ on the `[gd_scene …]` line and scripts show one on their `extends` line. It offers **Godot: run scene** (the open scene) and **Godot: run project** (the main scene); both run `godot --path <workspace root>`, so the workspace root must be the Godot project. To change the command, add a task with the tag `godot-scene` or `godot-project` to `.zed/tasks.json`.
 
 ---
 
@@ -197,6 +225,8 @@ The extension starts `nc`/`ncat` (or falls back to `socat`) against Godot's lang
 - Type information
 - Parameter hints
 
+**Engine documentation:** in Godot, open **Editor Settings → Network → Language Server** and turn on **Show Native Symbols in Editor**. Then run `editor: go to declaration` on an engine symbol (for example `Node2D`) in Zed, and Godot opens its documentation page. `editor: go to definition` does not open engine docs.
+
 ### Syntax Highlighting
 
 - **Keywords**: `class`, `extends`, `func`, `var`, `signal`
@@ -207,15 +237,33 @@ The extension starts `nc`/`ncat` (or falls back to `socat`) against Godot's lang
 
 ### Code Formatting
 
-Formatting is configured through Zed settings and an external `gdformat` command. It is not provided by the Rust extension itself.
+Formatting is not part of the extension; Zed runs an external formatter that reads GDScript on stdin and writes the result to stdout. Set it under `languages.GDScript.formatter.external` in `settings.json` and make sure the command is on your `PATH`.
 
-```bash
-# Install gdformat
-pip install gdformat
+**[GDScript Formatter](https://gdquest.com/library/gdscript_formatter/)** (GDQuest, Rust, built on the same tree-sitter grammar as this extension). Download a binary from its [releases](https://github.com/GDQuest/GDScript-formatter/releases) and name it `gdscript-formatter`:
 
-# Format on save (in settings.json)
-"format_on_save": "on"
+```json
+"languages": {
+  "GDScript": {
+    "formatter": { "external": { "command": "gdscript-formatter", "arguments": [] } }
+  }
+}
 ```
+
+Add `"--use-spaces"` to `arguments` if your project indents with spaces.
+
+**gdformat** ([GDScript Toolkit](https://github.com/Scony/godot-gdscript-toolkit), Python, `pip install gdtoolkit`):
+
+```json
+"languages": {
+  "GDScript": {
+    "formatter": { "external": { "command": "gdformat", "arguments": ["-"] } }
+  }
+}
+```
+
+[gdck](https://github.com/eth0net/gdck) is a Rust reimplementation of GDScript Toolkit (`gdck format`, `gdck lint`) if you want the same rules without Python.
+
+Turn on `"format_on_save": "on"` to format when saving.
 
 ---
 
@@ -277,7 +325,6 @@ The repository currently contains these docs:
 - [Testing guide](TESTING_GUIDE.md)
 - [Project summary](PROJECT_SUMMARY.md)
 - [TODO](TODO.md)
-
 
 ---
 

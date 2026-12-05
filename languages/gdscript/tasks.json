@@ -1,0 +1,8 @@
+[
+  {
+    "label": "Godot: run project",
+    "command": "godot",
+    "args": ["--path", "$ZED_WORKTREE_ROOT"],
+    "tags": ["godot-project"]
+  }
+]

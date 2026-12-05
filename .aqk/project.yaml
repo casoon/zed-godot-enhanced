@@ -1,0 +1,29 @@
+project:
+  name: zed-godot-enhanced
+  framework: native
+
+application:
+  # Copies tests/fixtures/godot_project, starts Godot headless (LSP 6005, DAP 6006)
+  # and opens the project in a new Zed window with the dev extension installed.
+  start: scripts/e2e_setup.sh
+  binary: /Applications/Zed.app
+  platform: [macos, linux]
+
+drivers:
+  primary: computer-use
+  regression: manual
+  frontend: manual
+
+testing:
+  environment: development
+  data: tests/fixtures/godot_project/
+  reset_before_run: true
+  allow_production_data: false
+
+review:
+  language: en
+
+publishing:
+  youtube: false
+  github_issues: false
+  require_approval: true

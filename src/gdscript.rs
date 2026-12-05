@@ -36,9 +36,11 @@ impl zed::Extension for GDScriptExtension {
 
         let settings_ref = lsp_settings.as_ref().and_then(|s| s.settings.as_ref());
         let (host, port) = resolve_lsp_endpoint(settings_ref)?;
+        let headless = resolve_headless_settings(settings_ref)?;
+        let has_explicit_path = explicit_path.is_some();
 
         let (command, args) = if let Some(path) = explicit_path {
-            let args = explicit_args.unwrap_or_else(|| vec![host, port.to_string()]);
+            let args = explicit_args.unwrap_or_else(|| vec![host.clone(), port.to_string()]);
             (path, args)
         } else {
             let (os, _) = zed::current_platform();
@@ -49,7 +51,7 @@ impl zed::Extension for GDScriptExtension {
             };
 
             if let Some(path) = nc_path {
-                let args = explicit_args.unwrap_or_else(|| vec![host, port.to_string()]);
+                let args = explicit_args.unwrap_or_else(|| vec![host.clone(), port.to_string()]);
                 (path, args)
             } else if let Some(socat_path) = worktree.which("socat") {
                 let args = explicit_args
@@ -58,6 +60,35 @@ impl zed::Extension for GDScriptExtension {
             } else {
                 return Err(missing_tcp_bridge_error(os));
             }
+        };
+
+        // `binary.path` is a full user override; headless mode only wraps the built-in bridge.
+        let (command, args) = match headless {
+            Some(headless) if !has_explicit_path => {
+                if zed::current_platform().0 == zed::Os::Windows {
+                    return Err(
+                        "`lsp.gdscript.settings.headless` is not supported on Windows yet. \
+                                Start the Godot editor and leave `headless` off."
+                            .into(),
+                    );
+                }
+                let sh = worktree
+                    .which("sh")
+                    .ok_or("`sh` was not found on PATH; it is required for headless mode")?;
+                let godot = headless
+                    .godot_path
+                    .clone()
+                    .or_else(|| worktree.which("godot"))
+                    .or_else(|| worktree.which("godot4"))
+                    .ok_or(
+                        "Godot was not found on PATH. Set `lsp.gdscript.settings.godot_path` \
+                         to the Godot executable (on macOS: /Applications/Godot.app/Contents/MacOS/Godot)",
+                    )?;
+                let project =
+                    headless_project_path(headless.project.as_deref(), &worktree.root_path());
+                build_headless_command(sh, &godot, &project, &host, port, command, args)
+            }
+            _ => (command, args),
         };
 
         Ok(zed::Command {
@@ -188,6 +219,98 @@ fn resolve_lsp_endpoint(settings: Option<&Value>) -> Result<(String, u16), Strin
     };
 
     Ok((host, port))
+}
+
+/// Opt-in headless language server: `lsp.gdscript.settings.headless = true`.
+#[derive(Debug, Default, PartialEq)]
+struct HeadlessSettings {
+    godot_path: Option<String>,
+    project: Option<String>,
+}
+
+/// Reads `headless`, `godot_path` and `project` from `lsp.gdscript.settings`.
+/// Returns `None` unless `headless` is `true`.
+fn resolve_headless_settings(settings: Option<&Value>) -> Result<Option<HeadlessSettings>, String> {
+    let Some(settings) = settings else {
+        return Ok(None);
+    };
+    match settings.get("headless") {
+        None | Some(Value::Bool(false)) => return Ok(None),
+        Some(Value::Bool(true)) => {}
+        Some(_) => return Err("`lsp.gdscript.settings.headless` must be true or false".into()),
+    }
+    let string_setting = |key: &str| {
+        settings
+            .get(key)
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(str::to_string)
+    };
+    Ok(Some(HeadlessSettings {
+        godot_path: string_setting("godot_path"),
+        project: string_setting("project"),
+    }))
+}
+
+/// Resolves the Godot project directory for headless mode (default: workspace root).
+fn headless_project_path(project: Option<&str>, worktree_root: &str) -> String {
+    let mut config = serde_json::json!({ "project": project.unwrap_or("") });
+    resolve_project_path(&mut config, worktree_root);
+    config["project"]
+        .as_str()
+        .unwrap_or(worktree_root)
+        .to_string()
+}
+
+/// Shell wrapper for headless mode: starts `godot --headless --editor --lsp-port` unless
+/// something already listens on the port, waits for the port, then runs the stdio bridge.
+/// The headless editor is stopped when the bridge exits.
+const HEADLESS_SCRIPT: &str = r#"godot="$1"; project="$2"; host="$3"; port="$4"; shift 4
+probe() {
+  if command -v nc >/dev/null 2>&1; then nc -z "$host" "$port" >/dev/null 2>&1
+  elif command -v ncat >/dev/null 2>&1; then ncat -z "$host" "$port" >/dev/null 2>&1
+  else socat -u OPEN:/dev/null "TCP:$host:$port" >/dev/null 2>&1; fi
+}
+if ! probe; then
+  "$godot" --headless --editor --path "$project" --lsp-port "$port" </dev/null >/dev/null 2>&1 &
+  pid=$!
+  trap 'kill "$pid" 2>/dev/null' EXIT
+  trap 'exit 143' INT TERM HUP
+  # Zed may SIGKILL this wrapper; the watchdog stops Godot once the wrapper is gone.
+  wrapper=$$
+  ( while kill -0 "$wrapper" 2>/dev/null; do sleep 1; done; kill "$pid" 2>/dev/null ) </dev/null >/dev/null 2>&1 &
+  tries=0
+  until probe; do
+    if ! kill -0 "$pid" 2>/dev/null; then echo "Godot exited before its language server started" >&2; exit 1; fi
+    tries=$((tries + 1))
+    if [ "$tries" -ge 240 ]; then echo "Godot language server did not open $host:$port within 60s" >&2; exit 1; fi
+    sleep 0.25
+  done
+fi
+"$@""#;
+
+fn build_headless_command(
+    sh: String,
+    godot: &str,
+    project: &str,
+    host: &str,
+    port: u16,
+    bridge: String,
+    bridge_args: Vec<String>,
+) -> (String, Vec<String>) {
+    let mut args = vec![
+        "-c".to_string(),
+        HEADLESS_SCRIPT.to_string(),
+        "godot-headless-lsp".to_string(),
+        godot.to_string(),
+        project.to_string(),
+        host.to_string(),
+        port.to_string(),
+        bridge,
+    ];
+    args.extend(bridge_args);
+    (sh, args)
 }
 
 fn missing_tcp_bridge_error(os: zed::Os) -> String {
@@ -599,6 +722,70 @@ mod tests {
 
         let overflow = json!({"port": 70000});
         assert!(resolve_lsp_endpoint(Some(&overflow)).is_err());
+    }
+
+    // --- Headless language server tests ---
+
+    #[test]
+    fn headless_off_by_default() {
+        assert_eq!(resolve_headless_settings(None), Ok(None));
+        assert_eq!(
+            resolve_headless_settings(Some(&json!({"port": 6005}))),
+            Ok(None)
+        );
+        assert_eq!(
+            resolve_headless_settings(Some(&json!({"headless": false}))),
+            Ok(None)
+        );
+    }
+
+    #[test]
+    fn headless_reads_godot_path_and_project() {
+        let cfg = json!({"headless": true, "godot_path": " /opt/godot ", "project": "game"});
+        assert_eq!(
+            resolve_headless_settings(Some(&cfg)),
+            Ok(Some(HeadlessSettings {
+                godot_path: Some("/opt/godot".into()),
+                project: Some("game".into()),
+            }))
+        );
+        assert!(resolve_headless_settings(Some(&json!({"headless": "yes"}))).is_err());
+    }
+
+    #[test]
+    fn headless_project_resolves_against_root() {
+        assert_eq!(headless_project_path(None, "/ws/"), "/ws");
+        assert_eq!(headless_project_path(Some("./game"), "/ws"), "/ws/game");
+        assert_eq!(headless_project_path(Some("/abs/game"), "/ws"), "/abs/game");
+    }
+
+    #[test]
+    fn headless_command_wraps_bridge() {
+        let (cmd, args) = build_headless_command(
+            "/bin/sh".into(),
+            "/opt/godot",
+            "/ws",
+            "127.0.0.1",
+            6005,
+            "/usr/bin/nc".into(),
+            vec!["127.0.0.1".into(), "6005".into()],
+        );
+        assert_eq!(cmd, "/bin/sh");
+        assert_eq!(args[0], "-c");
+        assert_eq!(args[1], HEADLESS_SCRIPT);
+        assert_eq!(
+            &args[2..],
+            &[
+                "godot-headless-lsp",
+                "/opt/godot",
+                "/ws",
+                "127.0.0.1",
+                "6005",
+                "/usr/bin/nc",
+                "127.0.0.1",
+                "6005"
+            ]
+        );
     }
 
     // --- DAP connection parsing tests ---
