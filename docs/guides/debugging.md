@@ -29,9 +29,8 @@ Create `.zed/debug.json` in the project root:
 Press `F4` and pick a configuration. **Launch** starts the project's main scene; **attach**
 connects to a game that is already running.
 
-Breakpoints from the gutter, the `breakpoint` statement, stepping, the call stack, member
-variables and stopping the game work with Zed 1.31 and Godot 4.7. Godot's debug adapter does
-not send local variables, so the **Locals** scope stays empty.
+Breakpoints from the gutter, the `breakpoint` statement, stepping, the call stack, local and
+member variables and stopping the game work with Zed 1.31 and Godot 4.7.
 
 ## Which scene
 

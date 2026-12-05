@@ -28,7 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Debugger:** the schema explains that `scene: "current"` is the scene open in the Godot editor.
 - **Docs:** the README is a short overview that links to the project site; the site's guides
   cover headless mode, run buttons, `"playArgs": ["--headless"]` for debugging without a game
-  window, and that Godot's debug adapter sends no local variables. The formatting guide
+  window, and which debugger features were checked against Godot 4.7. The formatting guide
   recommends GDQuest's `gdscript-formatter`; engine docs open with `editor: go to declaration`.
 - **Contributors:** `grammars/` from Zed's dev-extension build is ignored by git.
 - **Contributors:** `scripts/e2e_setup.sh` and the App Quality Kit scenario

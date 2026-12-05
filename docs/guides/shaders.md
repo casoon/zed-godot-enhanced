@@ -20,7 +20,8 @@ language server by Dead-Shrimp-Studio. The extension does not download it; insta
 3. On macOS and Linux, make it executable: `chmod +x ~/.local/bin/gdshader-lsp`.
 
 Open a `.gdshader` file; Zed starts the server with `--stdio`. Without the binary, shaders keep
-highlighting and the outline.
+highlighting and the outline, and the status bar shows **Failed to run gdshader**; clicking it
+shows where to download gdshader-lsp.
 
 ## Settings
 
