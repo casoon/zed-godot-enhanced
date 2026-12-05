@@ -19,6 +19,7 @@ Enhanced Godot Engine support for Zed Editor, building on [GDQuest's zed-gdscrip
 | `lsp.gdscript.settings` (`host`/`port`), workspace config forwarding & `socat` fallback | Yes | No |
 | Strict IPv4 & port validation + full Godot DAP launch flags schema | Yes | Partial |
 | Automated Rust unit tests (`cargo test`), `.scm` query checks, LSP mock smoke test & GitHub Actions CI | 24 tests + CI | No |
+| Published in the official Zed Extension Registry (battle-tested in production) | No (local dev extension, E2E pending) | Yes |
 
 ---
 
@@ -40,13 +41,13 @@ Enhanced Godot Engine support for Zed Editor, building on [GDQuest's zed-gdscrip
 
 ## Features
 
-### Implemented or scaffolded
-- **GDScript Language Server command** - connects to Godot's language server through `nc`/`ncat`
-- **Syntax highlighting files** - GDScript, GDShader, and Godot Resource query/config files are included
-- **Debug adapter configuration** - basic Godot TCP debug adapter setup is present
-- **Language configuration** - brackets, indentation, outlines, text objects, and file suffixes are configured where available
-- **Local validation script** - `scripts/validate.sh` checks repository structure, tests, and WASM build
-- **CI** - GitHub Actions runs fmt, clippy, tests, and WASM build on every push
+### Implemented
+- **GDScript Language Server integration** — connects to Godot's LSP via `nc`, `ncat`, or `socat` fallback, supports `lsp.gdscript.settings` (`host`/`port`), `binary.path`/`arguments`/`env`, plus workspace configuration and initialization options forwarding
+- **Syntax-highlighted completion & symbol labels** — `label_for_completion` and `label_for_symbol` render GDScript functions, methods, classes, enums, constants, variables, signals, and keywords with Tree-sitter highlighting
+- **Godot Debug Adapter, Debug UI & Task Locator** — `get_dap_binary`, `dap_request_kind`, `dap_config_to_scenario`, and `dap_locator_create_scenario`, with automatic workspace/subfolder `project` resolution and strict IPv4/port validation
+- **Syntax highlighting & outlines** — GDScript (`.gd`, incl. `class_name` in outline), GDShader (`.gdshader`, `.gdshaderinc`), and Godot Resource (`.tres`, `.tscn`, `.godot`, `.import`, `.gdextension`, incl. scene/resource outline)
+- **Local validation & smoke testing** — `scripts/validate.sh` checks structure, manifest sections, `.scm` S-expression syntax, 24 Rust unit tests, and `wasm32-wasip1` WASM build; `scripts/smoke_test_lsp.sh` verifies the JSON-RPC LSP TCP handshake
+- **CI** — GitHub Actions runs `fmt`, `clippy -D warnings`, `cargo test`, WASM build, `validate.sh`, and `smoke_test_lsp.sh --mock` on every push
 
 ### Not yet proven release-ready
 - End-to-end extension loading in Zed
@@ -60,7 +61,7 @@ Enhanced Godot Engine support for Zed Editor, building on [GDQuest's zed-gdscrip
 
 - **Zed Editor** (latest version)
 - **Godot Engine** 3.x or 4.x
-- **Netcat** (`nc` or `ncat`) for LSP communication
+- **Netcat or Socat** (`nc`, `ncat`, or `socat`) for LSP communication
 - **Rust** with `wasm32-wasip1` target (`rustup target add wasm32-wasip1`)
 
 ### Installing Netcat
@@ -111,15 +112,15 @@ In **Godot Editor**:
 
 ### 2. Configure Zed
 
-Add to your `~/.config/zed/settings.json`:
+Add to your `~/.config/zed/settings.json` (optional — defaults to `127.0.0.1:6005` using `nc`/`ncat`/`socat`):
 
 ```json
 {
   "lsp": {
     "gdscript": {
-      "binary": {
-        "path": "nc",
-        "arguments": ["127.0.0.1", "6005"]
+      "settings": {
+        "host": "127.0.0.1",
+        "port": 6005
       }
     }
   },
@@ -137,6 +138,8 @@ Add to your `~/.config/zed/settings.json`:
   }
 }
 ```
+
+You can also override `lsp.gdscript.binary` (`path`, `arguments`, `env`) directly if needed.
 
 ### 3. Open Files in Zed from Godot
 
@@ -177,7 +180,7 @@ Debugging support still needs end-to-end validation against a running Godot proj
 
 ### Language Server Protocol (LSP)
 
-The extension starts `nc`/`ncat` against Godot's language server on `127.0.0.1:6005` by default. In practice, the following editor features depend on a running Godot editor with the language server enabled:
+The extension starts `nc`/`ncat` (or falls back to `socat`) against Godot's language server on `127.0.0.1:6005` by default. In practice, the following editor features depend on a running Godot editor with the language server enabled:
 
 **Autocomplete:**
 - Classes, methods, properties
@@ -219,14 +222,20 @@ pip install gdformat
 ## Testing & Validation
 
 ```bash
-# Repository structure, tests, and WASM build
+# Repository structure, manifest sections, .scm syntax, tests, and WASM build
 ./scripts/validate.sh
 
-# Unit tests only
+# Unit tests only (24 tests)
 cargo test
+
+# Self-contained LSP TCP handshake smoke test (mock server)
+./scripts/smoke_test_lsp.sh --mock
+
+# Live LSP handshake against a running Godot editor (default 127.0.0.1:6005)
+./scripts/smoke_test_lsp.sh
 ```
 
-`scripts/validate.sh` checks file structure, runs `cargo test`, and attempts a `wasm32-wasip1` build. The CI workflow runs the same checks automatically.
+`scripts/validate.sh` checks file structure, `extension.toml` sections, balanced `.scm` Tree-sitter queries, JSON schema validity, `cargo test`, and the `wasm32-wasip1` WASM build. The CI workflow runs the same checks plus `scripts/smoke_test_lsp.sh --mock` automatically.
 
 ### Release-readiness checklist
 
@@ -281,6 +290,7 @@ Based on [GDQuest's zed-gdscript](https://github.com/GDQuest/zed-gdscript) exten
 - Richard Taylor (@moomerman)
 - Radu Gafita (@radugaf)
 - Nathan Lovato (@NathanLovato)
+- Artemy Fedotov (@catlovescpp)
 
 **Enhanced by:**
 - Jörn Seidel (@casoon)
