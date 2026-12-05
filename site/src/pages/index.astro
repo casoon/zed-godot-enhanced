@@ -1,0 +1,250 @@
+---
+import { readFile } from 'node:fs/promises';
+import config from 'virtual:casoon-pages/config';
+import {
+  Badge,
+  Badges,
+  Button,
+  CallToAction,
+  CodeBlock,
+  Compare,
+  FileSet,
+  Flow,
+  Hero,
+  Install,
+  Quickstart,
+  ReleaseHighlights,
+  Spotlight,
+  StatBand,
+  Tradeoffs,
+} from '@casoon/pages-theme/components';
+import Base from '@casoon/pages-theme/layouts/Base.astro';
+import { parseChangelog } from '@casoon/pages-theme/lib/changelog';
+import { url } from '@casoon/pages-theme/url';
+// The fixture project the smoke tests run against (tests/fixtures/godot_project/).
+import playerGd from '../../../tests/fixtures/godot_project/player.gd?raw';
+import mainTscn from '../../../tests/fixtures/godot_project/main.tscn?raw';
+import glowShader from '../../../tests/fixtures/godot_project/glow.gdshader?raw';
+
+const latestRelease = config.changelog
+  ? parseChangelog(await readFile(config.changelog, 'utf8')).find(
+      (r) => r.version.toLowerCase() !== 'unreleased'
+    )
+  : undefined;
+
+const settingsJson = `{
+  "lsp": {
+    "gdscript": {
+      "settings": { "host": "127.0.0.1", "port": 6005 }
+    }
+  }
+}`;
+
+// What languages/godot_resource/outline.scm captures in main.tscn, in file order.
+const tscnOutline = `ext_resource  "1_main"
+node          "Main"
+node          "Player"
+node          "StartButton"
+connection    "pressed"`;
+
+const debugJsonScene = `[
+  {
+    "adapter": "godot",
+    "label": "Main scene, collisions visible",
+    "request": "launch",
+    "scene": "res://main.tscn",
+    "debug_collisions": true,
+    "playArgs": ["--verbose"]
+  }
+]`;
+---
+
+<Base>
+  <Hero
+    title="Write Godot games in Zed: GDScript language server, debugger and scene outlines."
+    lead="A Zed extension that connects Zed to the language server and debug adapter built into the Godot editor, and adds syntax highlighting and outlines for GDScript, GDShader and Godot resource files. It builds on GDQuest’s zed-gdscript."
+  >
+    <Install
+      commands={[
+        { label: 'dev extension', command: 'git clone https://github.com/casoon/zed-godot-enhanced.git' },
+      ]}
+    />
+    <div class="actions">
+      <Button href={url('docs/getting-started/installation/')}>Install the extension</Button>
+      <Button href="#how-it-works" variant="quiet">How it works ↓</Button>
+    </div>
+    <Badges>
+      <Badge>MIT</Badge>
+      <Badge>v{config.version}</Badge>
+      <Badge>Godot 3.x and 4.x</Badge>
+      <Badge>Rust → wasm32-wasip1</Badge>
+    </Badges>
+    <FileSet
+      slot="output"
+      view="tabs"
+      label="Files from the test project"
+      files={[
+        { id: 'gd', name: 'player.gd', path: 'tests/fixtures/godot_project/' },
+        { id: 'tscn', name: 'main.tscn', path: 'tests/fixtures/godot_project/' },
+        { id: 'shader', name: 'glow.gdshader', path: 'tests/fixtures/godot_project/' },
+      ]}
+    >
+      <CodeBlock slot="gd" code={playerGd} lang="gdscript" copy={false} />
+      <CodeBlock slot="tscn" code={mainTscn} lang="ini" copy={false} />
+      <CodeBlock slot="shader" code={glowShader} lang="glsl" copy={false} />
+    </FileSet>
+  </Hero>
+
+  <StatBand
+    label="The extension in numbers"
+    items={[
+      { value: '3', label: 'languages: GDScript, GDShader, Godot Resource' },
+      { value: '8', label: 'file extensions, from .gd to .tscn' },
+      { value: '6005', label: 'Godot’s LSP port, used by default; the debugger uses 6006' },
+      { value: '24', label: 'Rust unit tests, run in CI with clippy and the WASM build' },
+    ]}
+  />
+
+  <div id="how-it-works">
+    <Flow
+      eyebrow="How it works"
+      title="Godot stays the source of truth"
+      lead="The extension does not analyse GDScript itself. It forwards Zed’s requests to the Godot editor, which already knows your project, its classes and its autoloads."
+      stages={[
+        {
+          label: 'Godot editor',
+          artifact: '127.0.0.1:6005',
+          title: 'Language server',
+          body: 'Godot runs its GDScript language server while the project is open in the editor.',
+        },
+        {
+          label: 'Bridge',
+          artifact: 'nc · ncat · socat',
+          title: 'TCP to stdio',
+          body: 'Zed talks to language servers over stdio; the extension starts the first of the three tools it finds on `PATH`.',
+        },
+        {
+          label: 'Zed',
+          artifact: 'extension.wasm',
+          title: 'Labels and settings',
+          body: 'The extension passes host, port and workspace settings through and highlights completion and symbol labels.',
+        },
+        {
+          label: 'Editor',
+          artifact: '.gd · .tscn · .gdshader',
+          title: 'What you get',
+          body: 'Completion, hover, go to definition, outlines, and debugging from the Zed Debug UI.',
+        },
+      ]}
+    />
+  </div>
+
+  <Spotlight
+    eyebrow="GDScript"
+    title="Completion and symbols from Godot’s language server"
+    lead="Completion, hover and go to definition come from the running Godot editor, so they know the engine API, your own `class_name` types and project symbols."
+    points={[
+      '**Completion and symbol labels are highlighted** with the GDScript grammar: functions, methods, classes, enums, constants, variables, signals.',
+      '**The outline shows the class name** from `class_name`, next to functions, signals and variables.',
+      '**Host and port are settings**, `lsp.gdscript.settings`; without them the extension connects to `127.0.0.1:6005`.',
+      '**Engine documentation:** with “Show Native Symbols in Editor” turned on in Godot, go to declaration on `Node2D` opens its documentation page in Godot.',
+    ]}
+    links={[{ label: 'Language server setup', href: url('docs/getting-started/configuration/') }]}
+  >
+    <CodeBlock code={settingsJson} lang="json" title="~/.config/zed/settings.json" copy={false} />
+  </Spotlight>
+
+  <Spotlight
+    reverse
+    eyebrow="Debugging"
+    title="Launch and attach from the Zed Debug UI"
+    lead="The extension registers Godot’s debug adapter (port 6006) with Zed. `.zed/debug.json` picks the request; everything else has a default."
+    points={[
+      '**Launch** starts the project, or one scene with `scene`; **attach** connects to a game that is already running.',
+      '**The project path is optional:** without `project`, the workspace root is used; a relative path resolves against it, for a Godot project in a subfolder.',
+      '**Godot’s run flags are in the schema**, so Zed completes them: `debug_collisions`, `debug_navigation`, `profiling`, `fixed_fps`, `time_scale` and more.',
+      '**Tasks that run `godot --path …`** become debug scenarios through the task locator.',
+    ]}
+    links={[{ label: 'Debugging guide', href: url('docs/guides/debugging/') }]}
+  >
+    <CodeBlock code={debugJsonScene} lang="json" title=".zed/debug.json" copy={false} />
+  </Spotlight>
+
+  <Spotlight
+    eyebrow="Scenes, resources, shaders"
+    title="Outlines for .tscn, .tres and .gdshader"
+    lead="Scene and resource files are text, but long. The outline panel lists their sections, so you can jump to a node or a signal connection instead of scrolling."
+    points={[
+      '**Scenes and resources:** `[node]` by name, `[ext_resource]` and `[sub_resource]` by id, `[connection]` by signal.',
+      '**Shaders:** `.gdshader` and `.gdshaderinc` are highlighted; the outline lists functions and `uniform` declarations.',
+      '**Project files** such as `project.godot`, `.import` and `.gdextension` are highlighted as Godot resources.',
+    ]}
+  >
+    <CodeBlock code={tscnOutline} lang="text" title="Outline · main.tscn" copy={false} />
+  </Spotlight>
+
+  <Compare
+    title="What it adds to zed-gdscript"
+    lead="zed-godot-enhanced started as a fork of GDQuest’s extension. The grammars are the same; the differences are in the Zed integration."
+    topicLabel="Feature"
+    columns={[{ title: 'GDQuest/zed-gdscript' }, { title: 'zed-godot-enhanced' }]}
+    highlight={1}
+    rows={[
+      { topic: 'Highlighted completion and symbol labels', cells: ['No', 'Yes'] },
+      { topic: 'Zed Debug UI scenarios and task locator', cells: ['No', 'Yes'] },
+      { topic: '`project` resolved from the workspace or a subfolder', cells: ['No', 'Yes'] },
+      { topic: 'Outline for `.tscn`, `.tres`, `.godot`', cells: ['No', 'Yes'] },
+      { topic: '`class_name` and shader `uniform` in the outline', cells: ['No', 'Yes'] },
+      { topic: '`lsp.gdscript.settings` for host and port, `socat` fallback', cells: ['No', 'Yes'] },
+      { topic: 'In the Zed extension registry', cells: ['Yes', 'No, installed as a dev extension'] },
+    ]}
+  />
+
+  <Tradeoffs
+    eyebrow="Current limits"
+    title="What to know before installing"
+    items={[
+      'Not in the Zed extension registry yet: you build it once and install it as a dev extension.',
+      'Language features need the Godot editor running with the language server enabled.',
+      '`nc`, `ncat` or `socat` must be on `PATH`; the extension does not ship a bridge.',
+      'Launching the main scene is verified with Zed 1.31 and Godot 4.7; breakpoints and stepping are still being checked.',
+      'Formatting is not part of the extension; Zed runs an external formatter such as gdscript-formatter.',
+    ]}
+  />
+
+  <Quickstart
+    lead="From clone to completion in four steps. The installation guide has the details per platform."
+    steps={[
+      'Install Rust with the <code>wasm32-wasip1</code> target and <code>nc</code>, <code>ncat</code> or <code>socat</code>.',
+      'Clone the repository and run <code>cargo build --release --target wasm32-wasip1</code>.',
+      'In Zed: <strong>Extensions → Install Dev Extension…</strong> and pick the folder.',
+      'In Godot, enable the language server (<em>Editor Settings → Network → Language Server</em>) and open a <code>.gd</code> file in Zed.',
+    ]}
+  >
+    <CodeBlock
+      code={`git clone https://github.com/casoon/zed-godot-enhanced.git
+cd zed-godot-enhanced
+rustup target add wasm32-wasip1
+cargo build --release --target wasm32-wasip1`}
+      lang="bash"
+      title="Terminal"
+    />
+  </Quickstart>
+
+  {latestRelease && <ReleaseHighlights release={latestRelease} size="sub" />}
+
+  <CallToAction
+    title="Set up Godot in Zed."
+    href={url('docs/getting-started/installation/')}
+    label="Read the installation guide"
+  />
+</Base>
+
+<style>
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 24px;
+  }
+</style>

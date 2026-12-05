@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Docs:** project site with installation, configuration, debugging and formatting guides at
+  [casoon.github.io/zed-godot-enhanced](https://casoon.github.io/zed-godot-enhanced/).
 - **GDShader:** the outline lists `uniform` declarations next to functions.
 - **GDShader:** the outline also lists top-level `const` and `struct` declarations.
 - **Godot Resource:** bracket matching, indentation and text objects for `.tscn`/`.tres` files.

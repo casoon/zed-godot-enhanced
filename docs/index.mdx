@@ -1,0 +1,28 @@
+---
+title: Documentation
+sidebarLabel: Overview
+description: What zed-godot-enhanced does, what it needs, and how this documentation is organised.
+order: 0
+---
+
+zed-godot-enhanced is a Zed extension for Godot projects. It connects Zed to the GDScript language
+server and the debug adapter that the Godot editor runs, and it adds syntax highlighting and
+outlines for GDScript (`.gd`), GDShader (`.gdshader`, `.gdshaderinc`) and Godot resource files
+(`.tscn`, `.tres`, `.godot`, `.import`, `.gdextension`). It does not analyse GDScript itself:
+completion, hover and go to definition come from the running Godot editor.
+
+## Start here
+
+<StepPath
+  steps={[
+    { title: 'Install', body: 'Build the extension and install it as a Zed dev extension.', href: 'getting-started/installation/' },
+    { title: 'Connect to Godot', body: 'Enable the language server in Godot and, if needed, set host and port in Zed.', href: 'getting-started/configuration/' },
+    { title: 'Debug', body: 'Launch or attach to a game from the Zed Debug UI.', href: 'guides/debugging/' },
+  ]}
+/>
+
+## Pages
+
+<LinkList group="getting-started" />
+
+<LinkList group="guides" />
