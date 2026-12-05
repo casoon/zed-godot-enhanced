@@ -12,3 +12,12 @@
             extends: (_) @run))
     (#set! tag godot-project)
 )
+
+; Run indicator on test functions (`func test_*`) for GUT / GdUnit4 workflows
+(
+    (source
+        (function_definition
+            name: (name) @run
+            (#match? @run "^test_")))
+    (#set! tag godot-test)
+)

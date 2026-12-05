@@ -4,5 +4,32 @@
     "command": "godot",
     "args": ["--path", "$ZED_WORKTREE_ROOT"],
     "tags": ["godot-project"]
+  },
+  {
+    "label": "Godot: check script ($ZED_RELATIVE_FILE)",
+    "command": "godot",
+    "args": ["--headless", "--path", "$ZED_WORKTREE_ROOT", "--check-only", "--script", "$ZED_FILE"],
+    "tags": ["godot-project"]
+  },
+  {
+    "label": "Godot: open project in editor",
+    "command": "godot",
+    "args": ["--editor", "--path", "$ZED_WORKTREE_ROOT"],
+    "tags": ["godot-project"]
+  },
+  {
+    "label": "Godot: run GUT test ($ZED_SYMBOL)",
+    "command": "godot",
+    "args": [
+      "--headless",
+      "--path",
+      "$ZED_WORKTREE_ROOT",
+      "-s",
+      "addons/gut/gut_cmdln.gd",
+      "-gtest=res://$ZED_RELATIVE_FILE",
+      "-gunit_test_name=$ZED_SYMBOL",
+      "-gexit"
+    ],
+    "tags": ["godot-test"]
   }
 ]
