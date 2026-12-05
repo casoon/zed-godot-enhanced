@@ -8,13 +8,14 @@ import {
   CallToAction,
   CodeBlock,
   Compare,
+  Features,
   FileSet,
   Flow,
   Hero,
   Install,
   Quickstart,
+  Section,
   ReleaseHighlights,
-  Spotlight,
   StatBand,
   Tradeoffs,
 } from '@casoon/pages-theme/components';
@@ -32,13 +33,31 @@ const latestRelease = config.changelog
     )
   : undefined;
 
-const settingsJson = `{
-  "lsp": {
-    "gdscript": {
-      "settings": { "host": "127.0.0.1", "port": 6005 }
-    }
+const debugLaunch = `[
+  {
+    "adapter": "godot",
+    "label": "Godot (Launch)",
+    "request": "launch"
   }
-}`;
+]`;
+
+const debugScene = `[
+  {
+    "adapter": "godot",
+    "label": "Main scene",
+    "request": "launch",
+    "scene": "res://main.tscn",
+    "debug_collisions": true
+  }
+]`;
+
+const debugAttach = `[
+  {
+    "adapter": "godot",
+    "label": "Godot (Attach)",
+    "request": "attach"
+  }
+]`;
 
 // What languages/godot_resource/outline.scm captures in main.tscn, in file order.
 const tscnOutline = `ext_resource  "1_main"
@@ -47,16 +66,11 @@ node          "Player"
 node          "StartButton"
 connection    "pressed"`;
 
-const debugJsonScene = `[
-  {
-    "adapter": "godot",
-    "label": "Main scene, collisions visible",
-    "request": "launch",
-    "scene": "res://main.tscn",
-    "debug_collisions": true,
-    "playArgs": ["--verbose"]
-  }
-]`;
+// What languages/gdshader/outline.scm captures in glow.gdshader.
+const shaderOutline = `uniform  glow_color
+uniform  strength
+fragment`;
+
 ---
 
 <Base>
@@ -139,52 +153,59 @@ const debugJsonScene = `[
     />
   </div>
 
-  <Spotlight
-    eyebrow="GDScript"
-    title="Completion and symbols from Godot’s language server"
-    lead="Completion, hover and go to definition come from the running Godot editor, so they know the engine API, your own `class_name` types and project symbols."
-    points={[
-      '**Completion and symbol labels are highlighted** with the GDScript grammar: functions, methods, classes, enums, constants, variables, signals.',
-      '**The outline shows the class name** from `class_name`, next to functions, signals and variables.',
-      '**Host and port are settings**, `lsp.gdscript.settings`; without them the extension connects to `127.0.0.1:6005`.',
-      '**Headless mode** starts Godot as a language server without a window when no editor is running (macOS and Linux).',
-      '**Engine documentation:** with “Show Native Symbols in Editor” turned on in Godot, go to declaration on `Node2D` opens its documentation page in Godot.',
+  <Features
+    layout="grid"
+    heading="What the language server gives you"
+    items={[
+      { icon: 'Tab', title: 'Completion', body: 'Engine API, your `class_name` types and project symbols, from the running Godot editor.' },
+      { icon: 'fn', title: 'Highlighted labels', body: 'Completion and symbol entries are coloured with the GDScript grammar.' },
+      { icon: '?', title: 'Hover', body: 'Signatures, types and API documentation for the symbol under the cursor.' },
+      { icon: '→', title: 'Go to definition', body: 'Jump to classes, functions and variables across the project.' },
+      { icon: '≡', title: 'Outline', body: '`class_name`, functions, signals and variables in the outline panel.' },
+      { icon: 'F1', title: 'Engine docs', body: 'Go to declaration on `Node2D` opens its documentation page in Godot.' },
     ]}
-    links={[{ label: 'Language server setup', href: url('docs/getting-started/configuration/') }]}
-  >
-    <CodeBlock code={settingsJson} lang="json" title="~/.config/zed/settings.json" copy={false} />
-  </Spotlight>
+  />
 
-  <Spotlight
-    reverse
+  <Section
+    width="wide"
     eyebrow="Debugging"
     title="Launch and attach from the Zed Debug UI"
-    lead="The extension registers Godot’s debug adapter (port 6006) with Zed. `.zed/debug.json` picks the request; everything else has a default."
-    points={[
-      '**Launch** starts the project, or one scene with `scene`; **attach** connects to a game that is already running.',
-      '**The project path is optional:** without `project`, the workspace root is used; a relative path resolves against it, for a Godot project in a subfolder.',
-      '**Godot’s run flags are in the schema**, so Zed completes them: `debug_collisions`, `debug_navigation`, `profiling`, `fixed_fps`, `time_scale` and more.',
-      '**Breakpoints, stepping and the call stack** work from the Zed gutter and Debug UI; `playArgs: ["--headless"]` keeps the game window closed.',
-      '**Tasks that run `godot --path …`** become debug scenarios through the task locator.',
-      '**Run buttons:** a ▶ on `.tscn` headers and script `extends` lines runs the scene or the project.',
-    ]}
-    links={[{ label: 'Debugging guide', href: url('docs/guides/debugging/') }]}
+    lead="Godot’s debug adapter (port 6006) is registered with Zed. A `.zed/debug.json` entry is all it takes; `project` defaults to the workspace root."
+    links={[{ label: 'All debug options', href: url('docs/guides/debugging/') }]}
   >
-    <CodeBlock code={debugJsonScene} lang="json" title=".zed/debug.json" copy={false} />
-  </Spotlight>
+    <div class="configs">
+      <figure>
+        <CodeBlock code={debugLaunch} lang="json" title="Launch the project" copy={false} />
+        <figcaption>Starts the main scene, like F5 in Godot.</figcaption>
+      </figure>
+      <figure>
+        <CodeBlock code={debugScene} lang="json" title="One scene, with debug drawing" copy={false} />
+        <figcaption>Godot’s run flags are in the schema, so Zed completes them.</figcaption>
+      </figure>
+      <figure>
+        <CodeBlock code={debugAttach} lang="json" title="Attach to a running game" copy={false} />
+        <figcaption>Connects to a game that is already running.</figcaption>
+      </figure>
+    </div>
+  </Section>
 
-  <Spotlight
+  <Section
+    width="wide"
     eyebrow="Scenes, resources, shaders"
     title="Outlines for .tscn, .tres and .gdshader"
-    lead="Scene and resource files are text, but long. The outline panel lists their sections, so you can jump to a node or a signal connection instead of scrolling."
-    points={[
-      '**Scenes and resources:** `[node]` by name, `[ext_resource]` and `[sub_resource]` by id, `[connection]` by signal.',
-      '**Shaders:** `.gdshader` and `.gdshaderinc` are highlighted; the outline lists functions and `uniform` declarations.',
-      '**Project files** such as `project.godot`, `.import` and `.gdextension` are highlighted as Godot resources.',
-    ]}
+    lead="The outline panel lists the sections of scene and resource files and the functions and uniforms of shaders, so you jump instead of scrolling."
   >
-    <CodeBlock code={tscnOutline} lang="text" title="Outline · main.tscn" copy={false} />
-  </Spotlight>
+    <div class="pairs">
+      <div class="pair">
+        <CodeBlock code={mainTscn} lang="ini" title="main.tscn" copy={false} wrap />
+        <CodeBlock code={tscnOutline} lang="text" title="Outline panel · main.tscn" copy={false} />
+      </div>
+      <div class="pair">
+        <CodeBlock code={glowShader} lang="glsl" title="glow.gdshader" copy={false} wrap />
+        <CodeBlock code={shaderOutline} lang="text" title="Outline panel · glow.gdshader" copy={false} />
+      </div>
+    </div>
+  </Section>
 
   <Compare
     title="What it adds to zed-gdscript"
@@ -245,6 +266,28 @@ cargo build --release --target wasm32-wasip1`}
 </Base>
 
 <style>
+  .configs {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 24px;
+  }
+  .configs figure {
+    margin: 0;
+  }
+  .configs figcaption {
+    margin-top: 12px;
+    font-size: 14.5px;
+  }
+  .pairs {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 24px;
+    align-items: start;
+  }
+  .pair {
+    display: grid;
+    gap: 12px;
+  }
   .actions {
     display: flex;
     flex-wrap: wrap;
