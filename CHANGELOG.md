@@ -22,86 +22,66 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **Debugger:** the schema explains that `scene: "current"` is the scene open in the Godot editor.
-- **Docs:** README explains `"playArgs": ["--headless"]` for debugging without a game window and
-  that Godot's debug adapter sends no local variables.
-- **Docs:** README recommends GDQuest's `gdscript-formatter` and explains opening engine docs
-  with `editor: go to declaration`.
+- **Docs:** the README is a short overview that links to the project site; the site's guides
+  cover headless mode, run buttons, `"playArgs": ["--headless"]` for debugging without a game
+  window, and that Godot's debug adapter sends no local variables. The formatting guide
+  recommends GDQuest's `gdscript-formatter`; engine docs open with `editor: go to declaration`.
 - **Contributors:** `grammars/` from Zed's dev-extension build is ignored by git.
 - **Contributors:** `scripts/e2e_setup.sh` and the App Quality Kit scenario
   `.aqk/scenarios/zed-e2e.yaml` prepare and describe a live check in Zed; the fixture project
   gained `player.gd`, `diagnostics_sample.gd`, `glow.gdshader` and `.zed/debug.json`.
 
+### Removed
+
+- **Docs:** `QUICKSTART.md`, `INSTALL_STEPS.md`, `MANUAL_INSTALL.md`, `TESTING_GUIDE.md`,
+  `PROJECT_SUMMARY.md` and `TODO.md`; their current content is on the project site.
+- **Contributors:** the scripts `install_to_zed.sh`, `verify_installation.sh`,
+  `debug_zed_extension.sh`, `setup_godot_integration.sh` and `test_local.sh`, and the root
+  `test.gd`; `scripts/e2e_setup.sh` replaces them.
+
 ## [1.1.0] - 2026-12-05
 
 ### Added
-- **Syntax-highlighted completion & symbol labels** (`label_for_completion`, `label_for_symbol`) for GDScript functions, methods, classes, enums, constants, variables, properties, signals, and keywords
-- **Native Zed Debug UI & Task Locator integration** (`dap_config_to_scenario`, `dap_locator_create_scenario`, `[debug_locators.godot]`) supporting Launch (with scene/project/playArgs), Attach, and automatic Godot task detection
-- **Zero-config & subfolder `project` path resolution** in `get_dap_binary` (auto-defaults to workspace root and resolves relative subfolders)
-- **Godot Resource outline** (`languages/godot_resource/outline.scm`) for jumping to `[node]`, `[ext_resource]`, `[sub_resource]`, and `[connection]` sections in `.tscn`/`.tres`/`.godot` files
-- **`class_name` support** in `languages/gdscript/outline.scm`
-- **`.gdshaderinc` support** in `languages/gdshader/config.toml`
-- **Ergonomic LSP configuration**: `lsp.gdscript.settings` (`host`, `port`), workspace configuration & initialization options forwarding, `socat` fallback when `nc`/`ncat` is missing, and OS-specific install hints
-- **Expanded Godot DAP schema** (`debug_adapter_schemas/godot.json`): `scene`, `playArgs`, `timeout`, `debug_collisions`, `debug_paths`, `debug_navigation`, `debug_avoidance`, `profiling`, `disable_vsync`, `fixed_fps`, `time_scale`, `additional_options`
-- **Minimal Godot 4 fixture project** (`tests/fixtures/godot_project/`) and **LSP TCP handshake smoke test** (`scripts/smoke_test_lsp.sh`, including `--mock` mode in CI)
-- **Automated `.scm` Tree-sitter S-expression syntax validation** in `scripts/validate.sh`
-- **24 automated Rust unit tests** covering LSP endpoint resolution, DAP connection validation, relative/absolute project path resolution, DAP scenario conversion, DAP task locator, and completion/symbol labels (including pre-parenthesized LSP labels)
-- Manifest section regression checks in `scripts/validate.sh`
 
-### Fixed
-- Restored missing `[language_servers.gdscript]` and `[debug_adapters.godot]` declarations in `extension.toml`
-- Respected `binary.path` and `binary.env` in `language_server_command`
-- Added strict IPv4 (`localhost` supported) and port (`1..=65535`) validation for LSP and DAP
-- Fixed author metadata in `Cargo.toml`
-- Fixed platform extension paths and removed hardcoded local user paths in `scripts/test_local.sh`, `scripts/debug_zed_extension.sh`, and `scripts/setup_godot_integration.sh`
+- **Debugger:** Zed Debug UI scenarios and a task locator (`[debug_locators.godot]`): launch with
+  `scene`, `project` and `playArgs`, attach, and tasks that run `godot` become debug scenarios.
+- **Debugger:** `project` defaults to the workspace root and resolves relative subfolders.
+- **Debugger:** the schema covers Godot's launch flags (`scene`, `playArgs`, `timeout`,
+  `debug_collisions`, `debug_paths`, `debug_navigation`, `debug_avoidance`, `profiling`,
+  `disable_vsync`, `fixed_fps`, `time_scale`, `additional_options`).
+- **GDScript:** completion and symbol labels are highlighted for functions, methods, classes,
+  enums, constants, variables, properties, signals and keywords.
+- **GDScript:** the outline lists `class_name`.
+- **GDShader:** `.gdshaderinc` files are recognised.
+- **Godot Resource:** the outline lists `[node]`, `[ext_resource]`, `[sub_resource]` and
+  `[connection]` sections in `.tscn`, `.tres` and `.godot` files.
+- **LSP:** `lsp.gdscript.settings` (`host`, `port`), workspace configuration and initialization
+  options are passed to Godot; `socat` is used when `nc`/`ncat` is missing, with install hints
+  per OS.
+- **Contributors:** a Godot 4 fixture project, the LSP handshake smoke test
+  `scripts/smoke_test_lsp.sh` (with `--mock` for CI), `.scm` syntax and manifest checks in
+  `scripts/validate.sh`, and Rust unit tests for endpoints, paths, scenarios and labels.
 
 ### Changed
-- Synced `languages/gdscript/highlights.scm` and `languages/gdshader/highlights.scm` with modern Godot 4 / GDScript 2.0 & GDShader highlighting rules (global built-ins, `self`/`super`, `@comment.doc`, `#region`, `when`, `breakpoint`, `setget`, shader attributes & modifiers)
+
+- **Languages:** GDScript and GDShader highlighting follows Godot 4 (built-ins, `self`/`super`,
+  doc comments, `#region`, `when`, `breakpoint`, shader attributes and modifiers).
+
+### Fixed
+
+- **Extension:** `extension.toml` declares `[language_servers.gdscript]` and
+  `[debug_adapters.godot]` again.
+- **LSP:** `binary.path` and `binary.env` are respected.
+- **LSP:** host and port are validated (IPv4 or `localhost`, port `1..=65535`) for LSP and DAP.
+- **Contributors:** author metadata in `Cargo.toml` and hardcoded local paths in scripts.
 
 ## [1.0.0] - 2025-10-08
 
 ### Added
-- Initial release of Zed Godot Enhanced
-- Complete GDScript Language Server integration
-- Syntax highlighting for GDScript, GDShader, and Godot Resources
-- Tree-sitter grammar integration with highlights, indents, outlines, brackets, injections
-- Debug adapter support for Godot debugging
-- Code formatting support via gdformat
-- Comprehensive test suite with fixtures
-- Validation script with 24 automated tests (100% pass rate)
-- Complete documentation (README, TODO, PROJECT_SUMMARY)
-- MIT License
-- Based on GDQuest's zed-gdscript v0.5.0
 
-### Enhanced Features (vs. GDQuest original)
-- Validation script for measurable completeness
-- Test fixtures for GDScript syntax validation
-- Extended documentation with setup guides
-- Project summary with metrics dashboard
-- Detailed TODO with 8 phases and validation criteria
-- Cargo.toml updated with proper metadata
-
-### Technical
-- Rust source code (src/gdscript.rs)
-- Cargo build system
-- Language configs for 3 file types (GDScript, GDShader, Godot Resource)
-- Debug adapter schema (godot.json)
-- Tree-sitter grammar files from trusted sources:
-  - tree-sitter-gdscript (Preston Knopp)
-  - tree-sitter-godot-resource (Preston Knopp)
-  - tree-sitter-gdshader (GodOfAvacyn)
-
-### Documentation
-- README.md with complete feature list and setup instructions
-- TODO.md with 100% measurable validation criteria
-- PROJECT_SUMMARY.md for quick reference
-- CHANGELOG.md (this file)
-- LICENSE (MIT)
-
-## [Unreleased]
-
-### Planned
-- CI/CD integration via GitHub Actions
-- Additional test coverage
-- Performance benchmarks
-- Advanced validation scripts
-- Community contributions guidelines
+- **Extension:** first release, based on GDQuest's zed-gdscript 0.5.0: GDScript language server,
+  Godot debug adapter and `gdformat` formatting.
+- **Languages:** syntax highlighting, indents, outlines, brackets and injections for GDScript,
+  GDShader and Godot resources, with Tree-sitter grammars by Preston Knopp (GDScript, Godot
+  Resource) and GodOfAvacyn (GDShader).
+- **Contributors:** validation script, GDScript test fixtures, README, CHANGELOG and MIT license.

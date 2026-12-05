@@ -40,6 +40,33 @@ initialization options.
 To run your own bridge command, set `lsp.gdscript.binary` (`path`, `arguments`, `env`); the
 extension then uses it instead of searching for `nc`, `ncat` or `socat`.
 
+## Without the Godot editor (headless)
+
+With `headless` on, the extension starts Godot itself as a language server without a window
+(`godot --headless --editor --lsp-port <port>`) when nothing listens on the port yet, and stops
+it when Zed shuts the server down. If a Godot editor already runs on that port, the extension
+connects to it as usual.
+
+```json
+{
+  "lsp": {
+    "gdscript": {
+      "settings": {
+        "headless": true,
+        "godot_path": "/Applications/Godot.app/Contents/MacOS/Godot",
+        "project": "."
+      }
+    }
+  }
+}
+```
+
+- `godot_path`: optional when `godot` or `godot4` is on `PATH`.
+- `project`: the Godot project folder, absolute or relative to the workspace root (default: the
+  root).
+- The first start of a project imports it, which can take a few seconds.
+- macOS and Linux only; `binary.path` turns headless mode off.
+
 GDScript indentation goes under `languages`:
 
 ```json

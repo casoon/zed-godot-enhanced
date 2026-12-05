@@ -54,6 +54,9 @@ languages/
   godot_resource/           — Godot Resource (.tres/.tscn) config
 debug_adapter_schemas/      — DAP schema for Godot debugger
 scripts/validate.sh         — Local validation script
-tests/fixtures/             — Test input files
+scripts/smoke_test_lsp.sh   — LSP TCP handshake test (--mock without Godot)
+scripts/e2e_setup.sh        — Fixture copy + headless Godot + Zed window for a live check
+tests/fixtures/             — Test input files and a Godot project
+docs/, site/                — Project site (GitHub Pages)
 .github/workflows/ci.yml    — CI definition
 ```

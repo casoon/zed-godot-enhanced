@@ -101,7 +101,7 @@ const debugJsonScene = `[
       { value: '3', label: 'languages: GDScript, GDShader, Godot Resource' },
       { value: '8', label: 'file extensions, from .gd to .tscn' },
       { value: '6005', label: 'Godot’s LSP port, used by default; the debugger uses 6006' },
-      { value: '24', label: 'Rust unit tests, run in CI with clippy and the WASM build' },
+      { value: '28', label: 'Rust unit tests, run in CI with clippy and the WASM build' },
     ]}
   />
 
@@ -147,6 +147,7 @@ const debugJsonScene = `[
       '**Completion and symbol labels are highlighted** with the GDScript grammar: functions, methods, classes, enums, constants, variables, signals.',
       '**The outline shows the class name** from `class_name`, next to functions, signals and variables.',
       '**Host and port are settings**, `lsp.gdscript.settings`; without them the extension connects to `127.0.0.1:6005`.',
+      '**Headless mode** starts Godot as a language server without a window when no editor is running (macOS and Linux).',
       '**Engine documentation:** with “Show Native Symbols in Editor” turned on in Godot, go to declaration on `Node2D` opens its documentation page in Godot.',
     ]}
     links={[{ label: 'Language server setup', href: url('docs/getting-started/configuration/') }]}
@@ -163,7 +164,9 @@ const debugJsonScene = `[
       '**Launch** starts the project, or one scene with `scene`; **attach** connects to a game that is already running.',
       '**The project path is optional:** without `project`, the workspace root is used; a relative path resolves against it, for a Godot project in a subfolder.',
       '**Godot’s run flags are in the schema**, so Zed completes them: `debug_collisions`, `debug_navigation`, `profiling`, `fixed_fps`, `time_scale` and more.',
+      '**Breakpoints, stepping and the call stack** work from the Zed gutter and Debug UI; `playArgs: ["--headless"]` keeps the game window closed.',
       '**Tasks that run `godot --path …`** become debug scenarios through the task locator.',
+      '**Run buttons:** a ▶ on `.tscn` headers and script `extends` lines runs the scene or the project.',
     ]}
     links={[{ label: 'Debugging guide', href: url('docs/guides/debugging/') }]}
   >
@@ -196,6 +199,7 @@ const debugJsonScene = `[
       { topic: 'Outline for `.tscn`, `.tres`, `.godot`', cells: ['No', 'Yes'] },
       { topic: '`class_name` and shader `uniform` in the outline', cells: ['No', 'Yes'] },
       { topic: '`lsp.gdscript.settings` for host and port, `socat` fallback', cells: ['No', 'Yes'] },
+      { topic: 'Headless language server and run buttons', cells: ['No', 'Yes'] },
       { topic: 'In the Zed extension registry', cells: ['Yes', 'No, installed as a dev extension'] },
     ]}
   />
@@ -205,9 +209,9 @@ const debugJsonScene = `[
     title="What to know before installing"
     items={[
       'Not in the Zed extension registry yet: you build it once and install it as a dev extension.',
-      'Language features need the Godot editor running with the language server enabled.',
+      'Language features need Godot: an open editor with the language server enabled, or headless mode on macOS and Linux.',
       '`nc`, `ncat` or `socat` must be on `PATH`; the extension does not ship a bridge.',
-      'Launching the main scene is verified with Zed 1.31 and Godot 4.7; breakpoints and stepping are still being checked.',
+      'Godot’s debug adapter sends no local variables, so the Locals scope in Zed stays empty; members are shown.',
       'Formatting is not part of the extension; Zed runs an external formatter such as gdscript-formatter.',
     ]}
   />

@@ -29,9 +29,22 @@ Create `.zed/debug.json` in the project root:
 Press `F4` and pick a configuration. **Launch** starts the project's main scene; **attach**
 connects to a game that is already running.
 
-Launching the main scene is verified with Zed 1.31 and Godot 4.7. Breakpoints, stepping and
-`scene: "current"` are tracked in
-[issue #14](https://github.com/casoon/zed-godot-enhanced/issues/14).
+Breakpoints from the gutter, the `breakpoint` statement, stepping, the call stack, member
+variables and stopping the game work with Zed 1.31 and Godot 4.7. Godot's debug adapter does
+not send local variables, so the **Locals** scope stays empty.
+
+## Which scene
+
+`scene` accepts:
+
+- `"main"` (default): the project's main scene.
+- `"current"`: the scene open in the **Godot editor**, not the file open in Zed.
+- A path such as `"res://levels/level_1.tscn"`: that scene. Use this to debug a specific scene.
+
+## Without a game window
+
+`"playArgs": ["--headless"]` passes `--headless` to the game, so it runs without opening a
+window. Breakpoints work as usual. `additional_options` is not passed to the game.
 
 ## Project path
 
@@ -44,7 +57,7 @@ Zed completes these keys from the extension's schema:
 
 | Key | Meaning |
 | --- | --- |
-| `scene` | Scene to launch, e.g. `res://main.tscn` |
+| `scene` | `main`, `current` or a scene path, see above |
 | `host`, `port` | Debug adapter address, default `127.0.0.1:6006` |
 | `platform`, `device` | Target platform and device |
 | `timeout` | Connection timeout |
