@@ -196,7 +196,9 @@ Press `F4` to start debugging session.
 
 `scene` accepts `"main"` (default), a scene path such as `"res://levels/level_1.tscn"`, or `"current"`. `"current"` is the scene open in the Godot editor, not the file open in Zed; to debug a specific scene, give its path.
 
-Launching `main` and `current` was verified end to end with Zed 1.31 and Godot 4.7. Breakpoints and stepping are tracked in [#14](https://github.com/casoon/zed-godot-enhanced/issues/14).
+To keep the game window from opening while you debug, pass `--headless` to the game with `"playArgs": ["--headless"]` (`additional_options` does not reach the game).
+
+Launching, breakpoints, stepping and member variables were verified with Zed 1.31 and Godot 4.7. Godot's debug adapter does not send local variables, so the **Locals** scope stays empty.
 
 ### Run buttons
 
