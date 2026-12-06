@@ -37,11 +37,11 @@ highlighting with outlines for GDScript, GDShader and Godot resource files. It b
 | Outline for `.tscn`, `.tres`, `.godot` | Yes | No |
 | `class_name` and shader `uniform` in the outline | Yes | No |
 | `lsp.gdscript.settings` for host and port, `socat` fallback | Yes | No |
-| In the Zed extension registry | Not yet | Yes |
+| In the Zed extension registry | No | Yes |
 
 ## Install
 
-The extension is not in the Zed extension registry yet. Build it and install it as a dev
+The extension is not in the Zed extension registry. Build it and install it as a dev
 extension:
 
 ```bash

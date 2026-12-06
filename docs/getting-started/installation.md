@@ -4,7 +4,7 @@ description: Build the extension for wasm32-wasip1 and install it in Zed as a de
 order: 1
 ---
 
-The extension is not in the Zed extension registry yet. You build it once and install it as a
+The extension is not in the Zed extension registry. You build it once and install it as a
 dev extension.
 
 ## Requirements
