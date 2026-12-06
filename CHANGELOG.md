@@ -7,12 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-06
+
 ### Added
 
 - **Docs:** project site with installation, configuration, debugging and formatting guides at
   [casoon.github.io/zed-godot-enhanced](https://casoon.github.io/zed-godot-enhanced/).
 - **GDShader:** the outline lists `uniform` declarations next to functions.
 - **GDShader:** the outline also lists top-level `const` and `struct` declarations.
+- **GDShader:** completion and outline labels are highlighted like shader code; `tags.scm`
+  lists structs, functions and calls for symbol search.
+- **GDScript:** ▶ on `func test_*` runs that test with GUT (task "Godot: run GUT test").
 - **Godot Resource:** bracket matching, indentation and text objects for `.tscn`/`.tres` files.
 - **GDShader:** `.gdshader` files get diagnostics, completion and hover from
   [gdshader-lsp](https://github.com/Dead-Shrimp-Studio/gdshader-lsp-cpp) when it is on `PATH`
@@ -22,10 +27,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   language server, so no Godot editor has to be open (macOS and Linux).
 - **Tasks:** ▶ run indicators on `.tscn` headers and script `extends` lines with the tasks
   "Godot: run scene" and "Godot: run project".
+- **Tasks:** "Godot: check script" (`--check-only`) and "Godot: open project in editor".
 
 ### Changed
 
 - **Debugger:** the schema explains that `scene: "current"` is the scene open in the Godot editor.
+- **Editor:** quotes auto-close only outside comments and strings, folded code shows ` ... `,
+  and comments and strings get their own scopes for Zed's language overrides.
+- **Docs:** the shader guide shows how to stop gdshader-lsp from writing `gdshader_lsp_log.txt`
+  into the project (`--log-path none`).
 - **Docs:** the README is a short overview that links to the project site; the site's guides
   cover headless mode, run buttons, `"playArgs": ["--headless"]` for debugging without a game
   window, and which debugger features were checked against Godot 4.7. The formatting guide

@@ -42,3 +42,18 @@ To keep the binary somewhere else, or to pass other arguments, set it in
 ```
 
 `arguments` replaces the default `["--stdio"]`, so keep `--stdio` in the list.
+
+gdshader-lsp writes `gdshader_lsp_log.txt` into the project folder. To turn that off (v0.2.6 and
+v0.3.2 or later), pass `--log-path none`:
+
+```json
+{
+  "lsp": {
+    "gdshader": {
+      "binary": {
+        "arguments": ["--stdio", "--log-path", "none"]
+      }
+    }
+  }
+}
+```
