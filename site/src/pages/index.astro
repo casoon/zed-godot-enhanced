@@ -59,6 +59,17 @@ const debugAttach = `[
   }
 ]`;
 
+const zedSettings = `{
+  "lsp": {
+    "gdscript": {
+      "settings": {
+        "port": 6005,
+        "headless": true
+      }
+    }
+  }
+}`;
+
 // What languages/godot_resource/outline.scm captures in main.tscn, in file order.
 const tscnOutline = `ext_resource  "1_main"
 node          "Main"
@@ -76,36 +87,36 @@ fragment`;
 <Base>
   <Hero
     title="Write Godot games in Zed: GDScript language server, debugger and scene outlines."
-    lead="A Zed extension that connects Zed to the language server and debug adapter built into the Godot editor, and adds syntax highlighting and outlines for GDScript, GDShader and Godot resource files. It builds on GDQuest’s zed-gdscript."
+    lead="A Zed extension that connects Zed to Godot’s own GDScript language server and debug adapter, from the open editor or a headless Godot it starts itself. It adds highlighting and outlines for GDScript, GDShader and scene and resource files, and builds on GDQuest’s zed-gdscript."
   >
     <Install
       commands={[
-        { label: 'dev extension', command: 'git clone https://github.com/casoon/zed-godot-enhanced.git' },
+        { label: 'clone, then Install Dev Extension in Zed', command: 'git clone https://github.com/casoon/zed-godot-enhanced.git' },
       ]}
     />
     <div class="actions">
-      <Button href={url('docs/getting-started/installation/')}>Install the extension</Button>
+      <Button href={url('docs/getting-started/installation/')}>Installation guide</Button>
       <Button href="#how-it-works" variant="quiet">How it works ↓</Button>
     </div>
     <Badges>
       <Badge>MIT</Badge>
       <Badge>v{config.version}</Badge>
       <Badge>Godot 3.x and 4.x</Badge>
-      <Badge>Rust → wasm32-wasip1</Badge>
+      <Badge>Zed compiles it, no build step</Badge>
     </Badges>
     <FileSet
       slot="output"
       view="tabs"
-      label="Files from the test project"
+      label="A Godot project in Zed"
       files={[
-        { id: 'gd', name: 'player.gd', path: 'tests/fixtures/godot_project/' },
-        { id: 'tscn', name: 'main.tscn', path: 'tests/fixtures/godot_project/' },
-        { id: 'shader', name: 'glow.gdshader', path: 'tests/fixtures/godot_project/' },
+        { id: 'gd', name: 'player.gd' },
+        { id: 'debug', name: '.zed/debug.json' },
+        { id: 'settings', name: 'settings.json' },
       ]}
     >
       <CodeBlock slot="gd" code={playerGd} lang="gdscript" copy={false} />
-      <CodeBlock slot="tscn" code={mainTscn} lang="ini" copy={false} />
-      <CodeBlock slot="shader" code={glowShader} lang="glsl" copy={false} />
+      <CodeBlock slot="debug" code={debugLaunch} lang="json" copy={false} />
+      <CodeBlock slot="settings" code={zedSettings} lang="json" copy={false} />
     </FileSet>
   </Hero>
 
@@ -115,7 +126,7 @@ fragment`;
       { value: '3', label: 'languages: GDScript, GDShader, Godot Resource' },
       { value: '8', label: 'file extensions, from .gd to .tscn' },
       { value: '6005', label: 'Godot’s LSP port, used by default; the debugger uses 6006' },
-      { value: '28', label: 'Rust unit tests, run in CI with clippy and the WASM build' },
+      { value: '32', label: 'Rust unit tests, run in CI with clippy and the WASM build' },
     ]}
   />
 
@@ -230,7 +241,7 @@ fragment`;
     eyebrow="Current limits"
     title="What to know before installing"
     items={[
-      'Not in the Zed extension registry: you build it once and install it as a dev extension.',
+      'Not in the Zed extension registry: you install it as a dev extension from a clone, which needs Rust via rustup.',
       'Language features need Godot: an open editor with the language server enabled, or headless mode on macOS and Linux.',
       '`nc`, `ncat` or `socat` must be on `PATH`; the extension does not ship a bridge.',
       'Shader diagnostics and completion need gdshader-lsp on `PATH`; the extension does not download it.',
@@ -241,17 +252,14 @@ fragment`;
   <Quickstart
     lead="From clone to completion in four steps. The installation guide has the details per platform."
     steps={[
-      'Install Rust with the <code>wasm32-wasip1</code> target and <code>nc</code>, <code>ncat</code> or <code>socat</code>.',
-      'Clone the repository and run <code>cargo build --release --target wasm32-wasip1</code>.',
-      'In Zed: <strong>Extensions → Install Dev Extension…</strong> and pick the folder.',
+      'Install Rust via rustup, and on Linux or Windows <code>nc</code>, <code>ncat</code> or <code>socat</code> (macOS ships <code>nc</code>).',
+      'Clone the repository.',
+      'In Zed: <strong>Extensions → Install Dev Extension…</strong> and pick the folder. Zed compiles the extension.',
       'In Godot, enable the language server (<em>Editor Settings → Network → Language Server</em>) and open a <code>.gd</code> file in Zed.',
     ]}
   >
     <CodeBlock
-      code={`git clone https://github.com/casoon/zed-godot-enhanced.git
-cd zed-godot-enhanced
-rustup target add wasm32-wasip1
-cargo build --release --target wasm32-wasip1`}
+      code={`git clone https://github.com/casoon/zed-godot-enhanced.git`}
       lang="bash"
       title="Terminal"
     />
