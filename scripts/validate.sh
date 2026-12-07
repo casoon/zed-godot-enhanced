@@ -146,14 +146,14 @@ echo ""
 echo "=== Phase 4: WASM extension build ==="
 
 if command -v cargo &>/dev/null; then
-    if rustup target list --installed 2>/dev/null | grep -q "wasm32-wasip1"; then
-        if cargo build --release --target wasm32-wasip1 2>&1 | grep -q "Finished"; then
-            pass "WASM build (wasm32-wasip1)"
+    if rustup target list --installed 2>/dev/null | grep -q "wasm32-wasip2"; then
+        if cargo build --release --target wasm32-wasip2 2>&1 | grep -q "Finished"; then
+            pass "WASM build (wasm32-wasip2)"
         else
             fail "WASM build failed"
         fi
     else
-        warn "wasm32-wasip1 target not installed — run: rustup target add wasm32-wasip1"
+        warn "wasm32-wasip2 target not installed — run: rustup target add wasm32-wasip2"
         FAILED=$((FAILED+1))
     fi
 else

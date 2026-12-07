@@ -4,8 +4,8 @@
 
 - Rust stable toolchain (`rustup default stable`)
 - WASM target for the build check in `scripts/validate.sh` and CI:
-  `rustup target add wasm32-wasip1`. Zed itself compiles the extension for `wasm32-wasip2`
-  when you install it and adds that target through rustup on its own.
+  `rustup target add wasm32-wasip2`, the target Zed compiles extensions for. When you install
+  the extension, Zed adds it through rustup on its own.
 - Optional: `jq` for JSON validation in `scripts/validate.sh`
 
 ## Local development setup
@@ -18,7 +18,7 @@ cd zed-godot-enhanced
 cargo build
 
 # Check the WASM build (Zed compiles its own copy on install)
-cargo build --release --target wasm32-wasip1
+cargo build --release --target wasm32-wasip2
 
 # Run tests
 cargo test
