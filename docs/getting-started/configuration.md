@@ -91,6 +91,10 @@ Godot opens its documentation page. `editor: go to definition` does not open eng
 In **Editor → Editor Settings → Text Editor → External**:
 
 1. Turn on **Use External Editor**.
-2. **Exec Path**: `/Applications/Zed.app/Contents/MacOS/zed` on macOS, or the `zed` binary on
-   Linux.
+2. **Exec Path**:
+   - macOS: `/Applications/Zed.app/Contents/MacOS/zed`
+   - Linux: the `zed` binary (`~/.local/bin/zed` with the install script; some packages name
+     it `zeditor`)
+   - Windows: `C:\Users\<you>\AppData\Local\Programs\Zed\bin\zed.exe`, the default
+     per-user install
 3. **Exec Flags**: `{project} {file}:{line}:{col}`

@@ -23,7 +23,6 @@ import Base from '@casoon/pages-theme/layouts/Base.astro';
 import { parseChangelog } from '@casoon/pages-theme/lib/changelog';
 import { url } from '@casoon/pages-theme/url';
 // The fixture project the smoke tests run against (tests/fixtures/godot_project/).
-import playerGd from '../../../tests/fixtures/godot_project/player.gd?raw';
 import mainTscn from '../../../tests/fixtures/godot_project/main.tscn?raw';
 import glowShader from '../../../tests/fixtures/godot_project/glow.gdshader?raw';
 
@@ -59,16 +58,52 @@ const debugAttach = `[
   }
 ]`;
 
-const zedSettings = `{
-  "lsp": {
-    "gdscript": {
-      "settings": {
-        "port": 6005,
-        "headless": true
-      }
-    }
-  }
-}`;
+// Hero example: a typical gameplay script, and what the outline panel lists for it.
+const enemyGd = `class_name Enemy
+extends CharacterBody2D
+
+signal died(points: int)
+
+enum State { IDLE, CHASE, ATTACK }
+
+const ATTACK_RANGE := 48.0
+
+@export var speed := 120.0
+@export var target: Node2D
+@onready var sprite: AnimatedSprite2D = $Sprite
+
+var state := State.IDLE
+
+
+func _physics_process(_delta: float) -> void:
+\tmatch state:
+\t\tState.CHASE:
+\t\t\tvar to_target := target.position - position
+\t\t\tvelocity = to_target.normalized() * speed
+\t\t\tmove_and_slide()
+\t\t\tif to_target.length() < ATTACK_RANGE:
+\t\t\t\tstate = State.ATTACK
+\t\tState.ATTACK:
+\t\t\tsprite.play("attack")
+\t\t\tawait sprite.animation_finished
+\t\t\tstate = State.CHASE
+
+
+func take_hit() -> void:
+\tdied.emit(10)
+\tqueue_free()`;
+
+// What languages/gdscript/outline.scm captures in enemyGd, in file order.
+const enemyOutline = `class_name    Enemy
+signal        died
+enum          State
+const         ATTACK_RANGE
+export var    speed
+export var    target
+onready var   sprite
+var           state
+func          _physics_process
+func          take_hit`;
 
 // What languages/godot_resource/outline.scm captures in main.tscn, in file order.
 const tscnOutline = `ext_resource  "1_main"
@@ -107,16 +142,16 @@ fragment`;
     <FileSet
       slot="output"
       view="tabs"
-      label="A Godot project in Zed"
+      label="A Godot script in Zed"
       files={[
-        { id: 'gd', name: 'player.gd' },
+        { id: 'gd', name: 'enemy.gd' },
+        { id: 'outline', name: 'Outline panel' },
         { id: 'debug', name: '.zed/debug.json' },
-        { id: 'settings', name: 'settings.json' },
       ]}
     >
-      <CodeBlock slot="gd" code={playerGd} lang="gdscript" copy={false} />
-      <CodeBlock slot="debug" code={debugLaunch} lang="json" copy={false} />
-      <CodeBlock slot="settings" code={zedSettings} lang="json" copy={false} />
+      <CodeBlock slot="gd" code={enemyGd} lang="gdscript" copy={false} />
+      <CodeBlock slot="outline" code={enemyOutline} lang="text" copy={false} />
+      <CodeBlock slot="debug" code={debugScene} lang="json" copy={false} />
     </FileSet>
   </Hero>
 
