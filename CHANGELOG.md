@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Docs:** installation is clone plus **Install Dev Extension**, with Rust via rustup; the
+  manual `cargo build` step is gone because Zed compiles the extension itself. Details:
+  [Installation](https://casoon.github.io/zed-godot-enhanced/docs/getting-started/installation/).
+- **Docs:** opening files in Zed from Godot lists the Zed path for Windows next to macOS and
+  Linux. Details:
+  [Configuration](https://casoon.github.io/zed-godot-enhanced/docs/getting-started/configuration/#open-files-in-zed-from-godot).
+- **Docs:** the start page shows a gameplay script, its outline and a scene debug configuration.
+- **Contributors:** CI and `scripts/validate.sh` check the WASM build for `wasm32-wasip2`, the
+  target Zed compiles extensions for.
+
 ## [1.2.0] - 2026-12-06
 
 ### Added
