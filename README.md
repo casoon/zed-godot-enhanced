@@ -5,7 +5,7 @@ adapter built into Godot, run buttons for scenes, a GDShader language server, an
 highlighting with outlines for GDScript, GDShader and Godot resource files. It builds on
 [GDQuest's zed-gdscript](https://github.com/GDQuest/zed-gdscript).
 
-[![Version](https://img.shields.io/badge/version-1.1.0-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.2.0-blue.svg)](CHANGELOG.md)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
 **Documentation:** [casoon.github.io/zed-godot-enhanced](https://casoon.github.io/zed-godot-enhanced/)
@@ -41,14 +41,11 @@ highlighting with outlines for GDScript, GDShader and Godot resource files. It b
 
 ## Install
 
-The extension is not in the Zed extension registry. Build it and install it as a dev
-extension:
+The extension is not in the Zed extension registry. Install it as a dev extension; Zed
+compiles it during installation, which needs Rust installed via [rustup](https://rustup.rs).
 
 ```bash
 git clone https://github.com/casoon/zed-godot-enhanced.git
-cd zed-godot-enhanced
-rustup target add wasm32-wasip1
-cargo build --release --target wasm32-wasip1
 ```
 
 In Zed, open **Extensions → Install Dev Extension…** and select the folder. Then turn on the

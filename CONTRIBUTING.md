@@ -3,7 +3,9 @@
 ## Prerequisites
 
 - Rust stable toolchain (`rustup default stable`)
-- WASM target for Zed extensions: `rustup target add wasm32-wasip1`
+- WASM target for the build check in `scripts/validate.sh` and CI:
+  `rustup target add wasm32-wasip1`. Zed itself compiles the extension for `wasm32-wasip2`
+  when you install it and adds that target through rustup on its own.
 - Optional: `jq` for JSON validation in `scripts/validate.sh`
 
 ## Local development setup
@@ -15,7 +17,7 @@ cd zed-godot-enhanced
 # Build the native host binary (for development)
 cargo build
 
-# Build the Zed-compatible WASM artifact
+# Check the WASM build (Zed compiles its own copy on install)
 cargo build --release --target wasm32-wasip1
 
 # Run tests
@@ -24,9 +26,9 @@ cargo test
 
 ## Installing the extension in Zed (dev mode)
 
-Open Zed, then go to **Extensions → Install Dev Extension…** and select this repository directory. Zed loads the extension directly from the source tree during development.
+Open Zed, then go to **Extensions → Install Dev Extension…** and select this repository directory. Zed compiles the extension and loads it from the source tree. After a change, click **Rebuild** next to the extension on the Extensions page; **zed: open log** shows compiler errors.
 
-On macOS the extensions directory is `~/Library/Application Support/Zed/extensions/`. On Linux it is `~/.config/zed/extensions/`. Prefer the "Install Dev Extension" UI over manual symlinks; the path may change between Zed versions.
+Zed keeps installed extensions in its data directory: `~/Library/Application Support/Zed/extensions/` on macOS, `~/.local/share/zed/extensions/` on Linux and `%LOCALAPPDATA%\Zed\extensions\` on Windows. Prefer the "Install Dev Extension" UI over manual symlinks; the path may change between Zed versions.
 
 ## Validation
 
