@@ -93,28 +93,30 @@ func take_hit() -> void:
 \tdied.emit(10)
 \tqueue_free()`;
 
-// What languages/gdscript/outline.scm captures in enemyGd, in file order.
-const enemyOutline = `class_name    Enemy
-signal        died
-enum          State
-const         ATTACK_RANGE
-export var    speed
-export var    target
-onready var   sprite
-var           state
-func          _physics_process
-func          take_hit`;
+// What languages/gdscript/outline.scm captures in enemyGd, in file order. Zed joins the
+// @context and @name captures of an item with a space and highlights them like the buffer.
+const enemyOutline = `class_name Enemy
+signal died
+enum State
+const ATTACK_RANGE
+export var speed
+export var target
+onready var sprite
+var state
+func _physics_process
+func take_hit`;
 
-// What languages/godot_resource/outline.scm captures in main.tscn, in file order.
-const tscnOutline = `ext_resource  "1_main"
-node          "Main"
-node          "Player"
-node          "StartButton"
-connection    "pressed"`;
+// What languages/godot_resource/outline.scm captures in main.tscn, in file order. Zed shows
+// the section type (highlighted as a type) and the name string; `bash` colours them alike.
+const tscnOutline = `ext_resource "1_main"
+node "Main"
+node "Player"
+node "StartButton"
+connection "pressed"`;
 
 // What languages/gdshader/outline.scm captures in glow.gdshader.
-const shaderOutline = `uniform  glow_color
-uniform  strength
+const shaderOutline = `uniform glow_color
+uniform strength
 fragment`;
 
 ---
@@ -150,7 +152,7 @@ fragment`;
       ]}
     >
       <CodeBlock slot="gd" code={enemyGd} lang="gdscript" copy={false} />
-      <CodeBlock slot="outline" code={enemyOutline} lang="text" copy={false} />
+      <CodeBlock slot="outline" code={enemyOutline} lang="gdscript" copy={false} />
       <CodeBlock slot="debug" code={debugScene} lang="json" copy={false} />
     </FileSet>
   </Hero>
@@ -244,11 +246,11 @@ fragment`;
     <div class="pairs">
       <div class="pair">
         <CodeBlock code={mainTscn} lang="ini" title="main.tscn" copy={false} wrap />
-        <CodeBlock code={tscnOutline} lang="text" title="Outline panel · main.tscn" copy={false} />
+        <CodeBlock code={tscnOutline} lang="bash" title="Outline panel · main.tscn" copy={false} />
       </div>
       <div class="pair">
         <CodeBlock code={glowShader} lang="glsl" title="glow.gdshader" copy={false} wrap />
-        <CodeBlock code={shaderOutline} lang="text" title="Outline panel · glow.gdshader" copy={false} />
+        <CodeBlock code={shaderOutline} lang="glsl" title="Outline panel · glow.gdshader" copy={false} />
       </div>
     </div>
   </Section>

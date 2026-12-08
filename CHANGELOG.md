@@ -16,7 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Linux. Details:
   [Configuration](https://casoon.github.io/zed-godot-enhanced/docs/getting-started/configuration/#open-files-in-zed-from-godot).
 - **Docs:** the start page shows a gameplay script, its outline and a scene debug configuration;
-  its code blocks use separate colours for keywords, types, constants and strings.
+  its code blocks use separate colours for keywords, types, constants and strings, and the
+  outlines list one highlighted entry per line, as Zed shows them.
 - **Contributors:** CI and `scripts/validate.sh` check the WASM build for `wasm32-wasip2`, the
   target Zed compiles extensions for.
 
