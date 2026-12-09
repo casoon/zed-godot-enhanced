@@ -5,7 +5,7 @@ edition = "2021"
 publish = false
 license = "MIT"
 authors = ["Jörn Seidel <joern.seidel@casoon.de>"]
-description = "Enhanced Godot Engine support for Zed with complete validation and testing"
+description = "Zed extension for Godot: GDScript and GDShader language servers, debugging, run buttons, highlighting and outlines"
 
 [lib]
 path = "src/gdscript.rs"

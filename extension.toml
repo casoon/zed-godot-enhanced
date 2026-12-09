@@ -5,7 +5,7 @@ schema_version = 1
 authors = ["Jörn Seidel <joern.seidel@casoon.de>"]
 description = "Godot support: GDScript language server (also headless), debugger with task locator, run buttons, GDShader language server, and .tscn/.tres outlines and editing."
 repository = "https://github.com/casoon/zed-godot-enhanced"
-homepage = "https://github.com/casoon/zed-godot-enhanced"
+homepage = "https://casoon.github.io/zed-godot-enhanced/"
 
 [language_servers.gdscript]
 name = "GDScript Language Server"

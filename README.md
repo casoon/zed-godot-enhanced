@@ -31,6 +31,7 @@ highlighting with outlines for GDScript, GDShader and Godot resource files. It b
 | --- | --- | --- |
 | Highlighted completion and symbol labels | Yes | No |
 | Zed Debug UI scenarios and task locator | Yes | No |
+| `project` resolved from the workspace or a subfolder | Yes | No |
 | Headless language server (no Godot window) | Yes | No |
 | Run buttons for scenes and the project | Yes | No |
 | GDShader language server (gdshader-lsp) | Yes | No |
