@@ -18,6 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Docs:** the start page shows a gameplay script, its outline and a scene debug configuration;
   its code blocks use separate colours for keywords, types, constants and strings, and the
   outlines list one highlighted entry per line, as Zed shows them.
+- **Docs:** the project site uses the current shared theme (0.24.0): coloured code on every
+  page and code formatting in the comparison table.
 - **Contributors:** CI and `scripts/validate.sh` check the WASM build for `wasm32-wasip2`, the
   target Zed compiles extensions for.
 

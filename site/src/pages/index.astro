@@ -336,17 +336,6 @@ fragment`;
   }
   /* Hero card: the glow frame is the only frame. The tabs and the code blocks inside them
      drop their own border, corners and padding, and the code fades out instead of being cut. */
-  /* The theme gives keywords, types, functions and strings one red; the code on this page gets
-     an editor-like palette instead (each colour at least 5:1 on the code ground in both themes). */
-  :global(body) {
-    --astro-code-token-keyword: light-dark(#9b2393, #c792ea);
-    --astro-code-token-function: light-dark(#2c5fc0, #7cb1f2);
-    --astro-code-token-constant: light-dark(#8a5a00, #e0a66b);
-    --astro-code-token-string: light-dark(#3d7a36, #9fcb7f);
-    --astro-code-token-string-expression: light-dark(#3d7a36, #9fcb7f);
-    --astro-code-token-parameter: light-dark(#ad3216, #f0815f);
-    --astro-code-token-punctuation: var(--muted);
-  }
   :global(.hero .output .files) {
     border: 0;
     border-radius: 0;
