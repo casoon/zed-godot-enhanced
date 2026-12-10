@@ -9,6 +9,7 @@ export default defineConfig({
   integrations: [
     casoonPages({
       name: 'zed-godot-enhanced',
+      casoon: { path: '/tool-engineering/', label: 'Tool Engineering' },
       description:
         'Zed extension for Godot: GDScript language server, debugging from the Zed Debug UI, and syntax highlighting with outlines for GDScript, GDShader and Godot resource files.',
       tagline: 'Godot support for the Zed editor',

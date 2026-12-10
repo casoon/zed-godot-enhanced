@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Pages:** the footer links the matching CASOON service page.
 - **Docs:** installation is clone plus **Install Dev Extension**, with Rust via rustup; the
   manual `cargo build` step is gone because Zed compiles the extension itself. Details:
   [Installation](https://casoon.github.io/zed-godot-enhanced/docs/getting-started/installation/).
